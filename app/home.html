@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Casa de Clawdito</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;width:100%;height:100%;user-select:none;font:12px "Segoe UI",sans-serif;color:#f3e9df}
+svg{display:block;width:100%;height:auto}
+#ui{position:absolute;left:0;width:584px;bottom:74px;height:32px;display:flex;gap:4px;align-items:flex-end;padding:0 8px 4px}
+button{font:600 11px "Segoe UI";min-height:24px;border-radius:7px;border:0;background:#2a231dee;color:#f3e9df;box-shadow:0 2px 0 #0006;cursor:pointer;padding:2px 8px}
+button:hover{background:#3a2e24}button.warn{color:#ffd23f}
+button.pulse{animation:pulse .6s ease-in-out infinite alternate}@keyframes pulse{to{background:#ffd23f;color:#2a1d15}}
+#think{margin-left:auto;font:700 11px "Pixelify Sans";color:#ffd23f;text-shadow:1px 1px 0 #000;max-width:200px;text-align:right;align-self:flex-end;padding-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bag{position:absolute;left:8px;bottom:110px;display:none;gap:2px;background:#2a1d15e8;border-radius:9px;padding:3px 4px;align-items:center}
+#bag.on{display:flex}
+.it{flex:none;width:24px;height:24px;display:grid;place-items:center;cursor:grab;border-radius:6px}
+.it:hover{background:#4a3c2f}.it svg{width:16px}
+#bMover{cursor:grab;padding:2px 6px}.zz{position:absolute;bottom:30px;font:700 11px "Pixelify Sans";color:#cfe;animation:zz 2s linear infinite;pointer-events:none}@keyframes zz{from{transform:translate(0,0);opacity:1}to{transform:translate(12px,-26px);opacity:0}}
+#dio{position:absolute;left:0;right:0;bottom:0;height:44px}
+#ui .x{display:none}#ui.open .x{display:inline-block}
+#ui button{flex:0 1 auto;white-space:nowrap;padding:2px 6px;min-width:0;overflow:hidden;text-overflow:ellipsis}#think{min-width:0;flex:1 1 0}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.layer{position:absolute;inset:0;pointer-events:none}
+.bld{position:absolute;bottom:3px;transition:transform .1s}.bld.hit{transform:translateX(3px) rotate(1deg)}
+#wall span{position:absolute;font:700 10px "Pixelify Sans";white-space:nowrap;text-shadow:2px 2px 0 #0007;pointer-events:auto}
+.fl,.pp{position:absolute;bottom:5px;width:13px;cursor:grab;pointer-events:auto}.pp{width:11px}
+#cave{position:absolute;bottom:5px;width:66px}#fire{position:absolute;bottom:6px;width:17px;animation:fl .15s steps(2) infinite}
+@keyframes fl{50%{transform:scaleY(1.15) translateY(-2px)}}
+#tub{position:absolute;bottom:2px;width:52px;pointer-events:auto}#bin{position:absolute;bottom:4px;width:17px;pointer-events:auto}
+#dark{position:absolute;inset:0;background:#000a;opacity:0;transition:opacity .8s;pointer-events:none}
+#dark.on{opacity:1}#dark.party{opacity:1;animation:neon 1.2s steps(4) infinite;mix-blend-mode:screen}
+@keyframes neon{0%{background:#ff2bd655}25%{background:#2bd5ff55}50%{background:#ffd23f55}75%{background:#5fe08a55}}
+.guest{position:absolute;bottom:5px;width:26px;animation:gd .35s steps(2) infinite}
+@keyframes gd{0%{transform:rotate(-10deg) translateY(-6px)}100%{transform:rotate(10deg)}}
+#stats{position:absolute;left:8px;bottom:110px;width:210px;font-size:11px;background:#1b1916e6;border-radius:12px;padding:8px 10px;display:none}
+#stats.on{display:block}
+.bar{display:grid;grid-template-columns:6.8em minmax(0,1fr) 2em;gap:6px;align-items:center;font-size:12px;margin:2px 0}
+.bar i{display:block;height:8px;background:#3a332c;border-radius:3px;overflow:hidden}.bar b{display:block;height:100%;background:#7cf0c8}.bar b.low{background:#ff5a4f}
+#banner{position:absolute;left:50%;top:4px;transform:translateX(-50%);background:#ffd23f;color:#2a1d15;font:700 12px "Pixelify Sans";padding:2px 10px;border-radius:8px;display:none;white-space:nowrap}
+#log{position:absolute;left:10px;right:80px;top:2px;font-size:10px;color:#fff;text-shadow:1px 1px 0 #000;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ghost{position:fixed;width:22px;pointer-events:none;display:none;filter:drop-shadow(0 3px 3px #0008);z-index:9}
+#lan{position:absolute;left:230px;bottom:110px;width:300px;max-height:330px;overflow:auto;box-sizing:border-box;background:#1b1916e6;border-radius:12px;padding:8px 10px;display:none}
+#lan.on{display:block}#lan .row{display:flex;gap:4px;margin:4px 0}
+#lan input{flex:1;min-width:0;font:12px "Segoe UI";background:#3a332c;color:#f3e9df;border:1px solid #5a4c3f;border-radius:7px;padding:3px 7px}
+.sw{flex:1;min-width:0;padding:0;min-height:18px;border:2px solid transparent}.sw.me{border-color:#fff}.sw:disabled{opacity:.2;cursor:default}
+.fr{display:flex;gap:8px;align-items:center;margin:5px 0}.fr i{width:26px;flex:none}.fr span{flex:1;min-width:0;font-size:11px}
+#lanMsg{color:#ffd23f;font-size:11px}
+.visita{position:absolute;bottom:3px;width:40px;pointer-events:auto;cursor:pointer}
+.vn{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);font:700 10px "Pixelify Sans";text-shadow:1px 1px 0 #000,-1px 0 0 #000;white-space:nowrap}
+.vb{position:absolute;left:50%;bottom:50px;transform:translateX(-50%);background:#fff;color:#1b1916;font:600 11px "Segoe UI";padding:2px 7px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}.vb.on{opacity:1}
+.vh{position:absolute;left:15px;bottom:36px;width:10px;animation:vh 1s ease-out forwards}@keyframes vh{to{transform:translateY(-26px);opacity:0}}
+#town{position:absolute;left:8px;width:584px;bottom:110px;max-height:340px;box-sizing:border-box;background:#1b1916f0;border-radius:12px;padding:8px 10px;display:none;font-size:12px}
+#town.on{display:block}#town small{opacity:.7}#tRes{display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:6px}.bad{color:#ff8a7f}.good{color:#7cf0c8}
+#town .cols{display:grid;grid-template-columns:2fr 3fr;gap:14px}#tPeople,#tBld{max-height:236px;overflow:auto}
+.tr{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:3px 0}.tr span{min-width:0}
+.tr select{font:11px "Segoe UI";background:#3a332c;color:#f3e9df;border:1px solid #5a4c3f;border-radius:6px;padding:2px}.tr button{flex:none}.tr button:disabled{opacity:.45;cursor:default}
+.tb{position:absolute;bottom:5px;filter:brightness(.8)}.ald{position:absolute;bottom:3px;width:26px;pointer-events:auto}.tr i{width:24px;flex:none}.tr i+span{flex:1}
+#tTabs{display:flex;gap:4px;margin-bottom:6px}#tTabs .on{background:#d97757;color:#1b1916}#tMore{max-height:210px;overflow:auto}#town #tPeople,#town #tBld{max-height:196px}#tMsg{color:#ffd23f;font-size:11px}
+#town .row{display:none;gap:4px;margin:4px 0;align-items:center}#town input{flex:1;min-width:0;font:12px "Segoe UI";background:#3a332c;color:#f3e9df;border:1px solid #5a4c3f;border-radius:7px;padding:3px 7px}#town .row select{font:11px "Segoe UI";background:#3a332c;color:#f3e9df;border:1px solid #5a4c3f;border-radius:6px;padding:3px}
+#tMore h4{margin:8px 0 2px;font-size:12px}#tMore p{margin:3px 0;opacity:.8}.pb{height:8px;background:#3a332c;border-radius:4px;overflow:hidden;margin:3px 0}.pb b{display:block;height:100%;background:#7cf0c8}.pb.hp b{background:#ff5a4f}
+.hero{filter:drop-shadow(0 0 3px #ffe14d)}.jf{position:absolute;bottom:3px;left:72%;width:66px;animation:gd .3s steps(2) 20}.jd{position:absolute;left:70%;bottom:58px;font:700 14px "Pixelify Sans";color:#ff8a7f;text-shadow:1px 1px 0 #000}
+</style></head><body>
+<div id="ui">
+ <button id="bMover" title="Mantén apretado y arrastra para mover la casa" data-hit>⠿</button><button id="bCasa" data-hit>Casa</button><button id="bUpd" class="warn" style="display:none" data-hit></button><button id="bFijar" class="x" data-hit>Fijar</button>
+ <button id="bMochila" class="x" data-hit>Mochila</button><button id="bLuz" class="x" data-hit>Apagar luz</button><button id="bStats" class="x" data-hit>Estado</button><button id="bPoblado" class="x" data-hit>Poblado</button><button id="bAmigos" class="x" data-hit>Amigos</button>
+ <button id="bLlamar" class="x" data-hit>Llamarlo</button><button id="bSoborno" class="x" data-hit>Sobornar $5</button><button id="bFianza" class="warn" style="display:none" data-hit>Fianza $10</button>
+ <button id="bOcultar" class="x" data-hit>Ocultar</button>
+ <div id="think"></div>
+</div>
+<div id="bag" data-hit></div>
+ <div id="stats" data-hit><div id="bars"></div><div id="traits" style="margin-top:4px;opacity:.8;font-size:12px"></div><div id="mem" style="margin-top:6px;font-size:11px;opacity:.85;max-height:84px;overflow:hidden"></div>
+  <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button id="bPin" data-hit title="Si es no, las ventanas maximizadas tapan la casa">Casa sobre las ventanas: sí</button><button id="bIgnorar" class="warn" data-hit>Ignorarlo</button><button id="bReset" data-hit title="Borra al Clawdito actual y empieza otro desde cero">Empezar de cero</button><button id="bSalir" data-hit>Cerrar</button></div></div>
+
+<div id="town" data-hit><div id="tRes"></div><div id="tTabs"></div><div id="tMsg"></div>
+ <div id="tForm" class="row"><select id="oGive"></select><input id="oGn" type="number" min="1" max="9999" value="50"><span>por</span><input id="oWn" type="number" min="1" max="9999" value="50"><select id="oWant"></select><button id="oPost">Ofrecer</button></div>
+ <div id="aForm" class="row"><input id="aName" maxlength="16" placeholder="Nombre de la alianza (todos el mismo)"><button id="aSave">Guardar</button></div>
+ <div id="tMore"></div><div class="cols" id="tCols"><div><b>Gente y oficios</b><div id="tPeople"></div></div><div><b>Edificios</b> <button id="tLand" title="Cada nivel de edificio agranda el terreno"></button><div id="tBld"></div></div></div></div>
+<div id="lan" data-hit>
+ <div class="row"><input id="lanName" maxlength="16" placeholder="Nombre de tu Clawdito"><button id="lanOn">Conectar</button></div>
+ <div class="row" id="lanCol"></div>
+ <div id="lanVisit" style="display:none"><b id="lanAt"></b>
+  <div class="row"><button data-do="act" data-v="hola">Saludar</button><button data-do="act" data-v="baile">Bailar</button><button data-do="act" data-v="regalo">Regalo $3</button><button class="warn" data-do="home">Volver</button></div>
+  <div class="row"><input id="lanTxt" maxlength="40" placeholder="Decir algo y Enter"></div></div>
+ <div id="lanList"></div>
+ <div class="row"><input id="lanIp" maxlength="21" placeholder="¿No aparece? Escribe su IP"><button id="lanAdd">Agregar</button></div>
+ <div id="roomOut"><b>Jugar por internet</b>
+  <div class="row"><input id="roomIn" maxlength="200" placeholder="Pega una invitación, o escribe el servidor"></div>
+  <div class="row"><button id="roomJoin">Entrar a la sala</button><button id="roomNew">Crear sala</button></div></div>
+ <div id="roomOn" style="display:none"><b id="roomSt"></b><div class="row"><button data-do="roomCopy">Copiar invitación</button><button class="warn" data-do="roomLeave">Salir de la sala</button></div></div>
+ <div id="lanMsg"></div>
+</div>
+
+<div id="dio">
+ <canvas id="cv"></canvas>
+ <div class="layer" id="back"><div id="cave"></div><div id="fire"></div></div>
+ <div class="layer" id="tback"></div>
+ <div class="layer" id="builds"></div>
+ <div class="layer" id="wall"></div>
+ <div class="layer"><div id="tub"></div><div id="bin"></div></div>
+ <div class="layer" id="floor"></div>
+ <div class="layer" id="gente"></div>
+ <div class="layer" id="jefe"></div>
+ <div class="layer" id="visitas"></div>
+ <div class="layer" id="party"></div>
+ <div id="dark"></div>
+ <div id="banner"></div>
+ <div id="log"></div>
+</div>
+<div id="ghost"></div>
+<script src="shared.js"></script>
+<script src="pueblo.js"></script>
+<script src="home.js"></script>
+<script src="amigos.js"></script>
+<script src="poblado.js"></script>
+<script src="aventura.js"></script>
+</body></html>

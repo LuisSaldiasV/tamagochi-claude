@@ -1,0 +1,60 @@
+{
+  "name": "clawdito",
+  "version": "1.3.0",
+  "description": "Clawdito, mascota de escritorio",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test actualizar.test.js lan.test.js online.test.js pueblo.test.js",
+    "instalador": "electron-builder --win nsis --publish never"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.5.0"
+  },
+  "build": {
+    "appId": "cl.clawdito.mascota",
+    "productName": "Clawdito",
+    "directories": {
+      "output": "../instalador"
+    },
+    "files": [
+      "*.js",
+      "*.html",
+      "!*.test.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "../clawdito.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Clawdito-Instalador-${version}.${ext}",
+      "createDesktopShortcut": true,
+      "shortcutName": "Clawdito",
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "LuisSaldiasV",
+      "repo": "clawdito",
+      "releaseType": "release"
+    }
+  },
+  "servidor": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LuisSaldiasV/clawdito.git"
+  }
+}
