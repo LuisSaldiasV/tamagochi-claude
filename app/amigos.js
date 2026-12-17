@@ -87,8 +87,8 @@ setInterval(() => {
       else { v.anim = 'idle'; if (rnd() < .02) v.to = .2 + rnd() * .65 }
     }
     const A = GA[v.anim], key = v.anim + v.n % (A.length * 2) + v.g.color + v.g.hat;
-    if (key !== v.key) { v.key = key; v.el.querySelector('.vs').innerHTML = pix(frameMap(Object.assign({ hat: HATL[v.g.hat].m, cave: v.g.era === 0 }, A[Math.floor(v.n / 2) % A.length])), { B: v.g.color }) }
-    v.el.style.left = `calc(${v.x * 100}% - 20px)`; v.el.querySelector('.vs').style.transform = `scaleX(${v.dir})`;
+    if (key !== v.key) { v.key = key; v.el.querySelector('.vs').innerHTML = pixEdge(frameMap(Object.assign({ hat: HATL[v.g.hat].m, cave: v.g.era === 0 }, A[Math.floor(v.n / 2) % A.length])), { B: v.g.color }) }
+    v.el.style.left = `calc(${v.x * 100}% - 28px)`; v.el.querySelector('.vs').style.transform = `scaleX(${v.dir})`;
   }
 }, 90);
 lan({ op: 'state' });

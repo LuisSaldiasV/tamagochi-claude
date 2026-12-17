@@ -16,16 +16,16 @@ try {
   SetCursorPos = koffi.load('user32.dll').func('int __stdcall SetCursorPos(int x, int y)');
 } catch (e) { console.log('Sin control del cursor real:', e.message); }
 
-// HW es el ancho inicial de la casa; después crece con el poblado
-const HW = 600, HH = 108, TALL = 470, PW = 140, PH = 140;
-let land = HW, compact = false, tall = false, visible = true, tray;
+// La casa usa todo el ancho de la pantalla; HW es su ancho en modo «compacto»
+const HW = 1000, HH = 140, TALL = 504, PW = 140, PH = 140;
+let compact = false, tall = false, visible = true, tray;
 let pet, home, petPos = { x: 0, y: 0 }, steal = null, homeX = null, homeY = null, lastDisp = null;
 
 function cfg() {
   const ds = screen.getAllDisplays().map(d => ({ x: d.bounds.x, y: d.bounds.y, w: d.bounds.width, h: d.bounds.height, floor: d.workArea.y + d.workArea.height }));
-  let wa = screen.getPrimaryDisplay().workArea, w = Math.min(compact ? HW : land, wa.width), hx = Math.max(wa.x, wa.x + wa.width - w - 60);
+  let wa = screen.getPrimaryDisplay().workArea, w = compact ? Math.min(HW, wa.width) : wa.width, hx = wa.x + wa.width - w;
   let hy = wa.y + wa.height - HH;
-  if (homeX !== null) { wa = screen.getDisplayNearestPoint({ x: Math.round(homeX + HW / 2), y: Math.round((homeY ?? hy) + HH / 2) }).workArea; w = Math.min(compact ? HW : land, wa.width); hx = Math.max(wa.x, Math.min(wa.x + wa.width - w, homeX)); hy = Math.max(wa.y, Math.min(wa.y + wa.height - HH, homeY ?? wa.y + wa.height - HH)) }
+  if (homeX !== null) { wa = screen.getDisplayNearestPoint({ x: Math.round(homeX + w / 2), y: Math.round((homeY ?? hy) + HH / 2) }).workArea; w = compact ? Math.min(HW, wa.width) : wa.width; hx = Math.max(wa.x, Math.min(wa.x + wa.width - w, homeX)); hy = Math.max(wa.y, Math.min(wa.y + wa.height - HH, homeY ?? wa.y + wa.height - HH)) }
   return { ds, home: { x: hx, y: hy, w, h: HH }, tall: TALL };
 }
 function win(o) {
@@ -41,7 +41,7 @@ app.on('second-instance', () => { if (!pet) return; if (!visible) toggle(); else
 
 app.whenReady().then(() => {
   const c = cfg();
-  home = win({ x: c.home.x, y: c.home.y, width: HW, height: HH });
+  home = win({ x: c.home.x, y: c.home.y, width: c.home.w, height: HH });
   home.loadFile('home.html');
   home.setIgnoreMouseEvents(true, { forward: true });
   home.setAlwaysOnTop(true, 'floating');
@@ -160,7 +160,6 @@ ipcMain.on('hit', (e, v) => {
 ipcMain.on('compact', (e, v) => { compact = !!v; send() });
 ipcMain.on('toHome', (e, d) => {
   if (home) home.webContents.send('world', d);
-  const l = d.town && Math.round(d.town.land); if (l >= HW && l !== land) { land = l; send() }
   if (lan && d.S) { lan.setLook(d.S.hat, d.S.era, d.town); lan.setSocial(d.S.town.offers, d.S.town.boss) }
 });
 ipcMain.on('toPet', (e, d) => pet && pet.webContents.send('ev', d));

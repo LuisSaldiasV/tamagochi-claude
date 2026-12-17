@@ -28,56 +28,110 @@ function drawPanel() {
 }
 
 /* ---------- edificios en la franja ---------- */
+// u y v: techo y su borde. w y q: muro y su sombra. z: ventana (se enciende de noche). i: brillo de la piedra.
 const TSPR = {
-  casas: ['..R..', '.RRR.', 'RRRRR', '.WKW.', '.WKW.'], granja: ['Y.Y.Y.Y', 'YVYVYVY', 'DDDDDDD'], aserradero: ['..TTT..', '.TTTTT.', 'DDSSSDD', 'DD...DD'], cantera: ['..S....', '.SSS.S.', 'SSKSSSS'],
-  almacen: ['.TTTTT.', 'TTTTTTT', 'DDDKDDD', 'DDDKDDD'], escuela: ['...L...', '.LLLLL.', '.WLWLW.', '.WWKWW.'], cuartel: ['R.....R', 'S.S.S.S', 'SSSSSSS', 'SSSKSSS', 'SSSKSSS'], muralla: ['S.S.S.S.S', 'SSSSSSSSS', 'SSSSSSSSS']
+  casas: ['.......u.......', '......uuu..qq..', '.....uuuuu.qq..', '....uuuuuuuqq..', '...uuuuuuuuu...', '..uuuuuuuuuuu..', '.vvvvvvvvvvvvv.', '..wwwwwwwwwww..', '..wzzwwwwwwww..', '..wzzwwDDDwww..', '..wwwwwDDDwww..', '..qqqqqDDYqqq..', '..qqqqqDDDqqq..'],
+  granja: ['.....vvvvv............', '...vvuuuuuvv..........', '..vuuuuuuuuuv.........', '.vuuuuuuuuuuuv........', '..RRRRRRRRRRR.........', '..RRWWWWWWWRR.........', '..RRWWRRRWWRR..Y..Y..Y', '..RRWRWRWRWRR.YYY.YYYY', '..RRWRRWRRWRR..G..G..G', '..RRWRWRWRWRR.GG.GG.GG', '..RRWWRRRWWRR..G..G..G', '..RRWWWWWWWRR.DDDDDDDD'],
+  aserradero: ['..uuuuuuuuuuu.......', '.uuuuuuuuuuuuu......', 'vvvvvvvvvvvvvvv.....', '.T....WWW....T......', '.T...WSSSW...T......', '.T..WSSKSSW..T..TT..', '.T...WSSSW...T.TYYT.', '.TTTTTTTTTTTTT.TYYT.', '.TDDDDDDDDDDDT..TT..', '.T...........TTT.TT.', '.T..CCCCCCC..YYTTYYT', '.T.CCCCCCCCC.YYTTYYT', '.T.CCCCCCCCC.TT..TT.'],
+  cantera: ['.......SSSS.........', '.....SSSSSSSS.......', '....SSiiSSSSSS......', '...SSSiSSSSSSSS.....', '..SSSTTTTTTTSSSS....', '..SSSTKKKKKTSSSSS...', '.SSSSTKKKKKTSSiiSS..', '.SiiSTKKKKKTSSSiSS..', '.SSiSTKKKKKTSS......', 'SSSSSTKKKKKTS.NSNSN.', 'SSSSSTKKKKKT.qqqqqqq', 'SSSSSTKKKKKTS.K...K.'],
+  almacen: ['...uuuuuuuuuuuu......', '..uuuuuuuuuuuuuu.....', '.uuuuuuuuuuuuuuuu....', '.vvvvvvvvvvvvvvvv....', '..TTTTTTTTTTTTTT.....', '..TTYYYYYYYYYYTT.....', '..TTTTTTTTTTTTTT.....', '..TTDDDDCDDDDTTT.YYYY', '..TTDCCDCDCCDTTT.YTTY', '..TTDCCDCDCCDTTT.YYYY', '..TTDDDDCDDDDTTYYYYYY', '..TTDDDDCDDDDTTYTTYTY', '..TTDDDDCDDDDTTYYYYYY'],
+  escuela: ['........Y........', '.......LLL.......', '......LLLLL......', '......WWYWW......', '......WWWWW......', '....LLLLLLLLL....', '..LLLLLLLLLLLLL..', '.LLLLLLLLLLLLLLL.', '..WWWWWWWWWWWWW..', '..WzzWWDDDWWzzW..', '..WzzWWDDDWWzzW..', '..WWWWWDDDWWWWW..', '.SSSSSSSSSSSSSSS.'],
+  cuartel: ['.S.S.S.....S.S.S.', '.SSSSS.....SSSSS.', '.SSKSS.....SSKSS.', '.SSKSSS.S.SSSKSS.', '.SRRRSSSSSSSRRRS.', '.SRYRSSSSSSSRYRS.', '.SRRRSSKKKSSRRRS.', '.SSRSSKTTTKSSRSS.', '.SSSSSKTTTKSSSSS.', '.SSSSSKTTTKSSSSS.', '.qqqqqKTTTKqqqqq.', '.qqqqqKTTTKqqqqq.'],
+  muralla: ['SS..SS..SS..SS', 'SS..SS..SS..SS', 'SSSSSSSSSSSSSS', 'SiiSSSSSSiiSSS', 'SSSSqqSSSSSSqq', 'SSSSSSSSSSSSSS', 'SSiiSSSqqSSSSS', 'qqqqqqqqqqqqqq', 'qqqqqqqqqqqqqq']
 };
-// Con los niveles aparecen más casas, más cultivos y otro tramo de muralla
-const TPOS = { casas: [.2, .31, .42, .63, .68], granja: [.73, .77, .85], aserradero: [.47], cantera: [.82], almacen: [.26], escuela: [.57], cuartel: [.36], muralla: [.97, .06] };
-const copies = { casas: 2, granja: 3, muralla: 5 };
+// Cada época construye con otros materiales: techo, borde, muro y sombra
+const EPOCA = [['#c79a4b', '#9a7030', '#b98a5e', '#93683f'], ['#b5483a', '#84302a', '#e6d6b4', '#c0a97f'], ['#59616e', '#3f4650', '#b5694e', '#8d4c38'], ['#2f9aa0', '#1f6c74', '#dfe6e6', '#a9b8ba'], ['#7a5bd0', '#543c9c', '#cfd2ee', '#9498c6']];
+// Puestos fijos, sin encimarse entre ellos ni con las obras de Clawdito (BSPOT). Con los niveles aparecen más casas, más granjas y otro tramo de muralla
+const TPOS = { casas: [.19, .3, .41, .63], granja: [.74, .795], aserradero: [.52], cantera: [.85], almacen: [.355], escuela: [.575], cuartel: [.465], muralla: [.975, .055] };
+const copies = { casas: 3, granja: 5, muralla: 5 };
+const MAST = { escuela: [8, 0], cuartel: [3, 0] }; // dónde va la bandera
+function townPal(era, dim) {
+  const [u, v, w, q] = EPOCA[era], dk = c => mix(c, '#0b0d22', dim), p = { i: dk('#c9ced6'), z: dim > .2 ? '#ffd86b' : '#8fd0f0' };
+  Object.assign(p, { u: dk(u), v: dk(v), w: dk(w), q: dk(q) }); for (const k of 'RWYGDTSKNLCV') p[k] = dk(PAL[k]); return p;
+}
 function drawTown() {
-  const k = JSON.stringify(TW.b); if (k === lastTown) return; lastTown = k;
+  const dim = dimNow(), key = JSON.stringify([TW.b, townEra, dim]); if (key === lastTown) return; lastTown = key;
+  const pal = townPal(townEra, dim * .8);
   $('tback').innerHTML = Object.entries(TW.b).filter(([, n]) => n).map(([k, n]) => {
-    const w = TSPR[k][0].length * (2.6 + .16 * n), art = pix(TSPR[k]);
-    return TPOS[k].slice(0, Math.ceil(n / (copies[k] || n))).map(x => `<div class="tb" style="left:calc(${x * 100}% - ${w / 2}px);width:${w}px">${art}</div>`).join('');
-  }).join('');
+    const art = pix(edge(TSPR[k]), pal), cols = TSPR[k][0].length + 2, u = 4 + .06 * n, w = cols * u;
+    const flag = MAST[k] ? `<i class="flag" style="left:${(MAST[k][0] + 1.5) * u}px;background:${k === 'cuartel' ? PAL.R : PAL.Y}"></i>` : '';
+    return TPOS[k].slice(0, Math.ceil(n / (copies[k] || n))).map(x => `<div class="tb" data-tip="${Pueblo.BLD[k].n} · nivel ${n}" style="left:calc(${x * 100}% - ${w / 2}px);width:${w}px">${art}${flag}</div>`).join('');
+  }).join('') + (TW.b.cuartel ? `<div class="tb diana" data-tip="Blanco de tiro" style="left:49.8%">${pix(edge(['.RRR.', 'RWWWR', 'RWRWR', 'RWWWR', '.RRR.', '.T.T.', 'T...T']), pal)}</div>` : '');
 }
 
 /* ---------- aldeanos: cada oficio tiene gorro, ropa y herramienta ---------- */
-// J es la ropa y H su detalle (dorado desde el nivel 5). tool: dos columnas a la derecha, de arriba hacia abajo.
+// J es la ropa y H su detalle (dorado desde el nivel 5). tool: cinco columnas a la derecha. at: altura a la que la sostiene.
 const SKIN = {
-  campo: { J: '#4f7fc0', hat: ['...YYY...', 'YYYYYYYYY'], tool: ['ST', 'ST', '.T', '.T', '.T', '.T'] },
-  bosque: { J: '#b8322a', hat: ['..GGGGG..', '.GGGGGGG.'], tool: ['SS', 'ST', '.T', '.T', '.T', '..'] },
-  mina: { J: '#6a6259', hat: ['..OOWOO..', '.OOOOOOO.'], tool: ['SS', 'TS', 'TS', 'T.', 'T.', '..'] },
-  sabio: { J: '#6b4fb0', hat: ['....L....', '..LLYLL..'], tool: ['..', '..', 'WW', 'LL', 'WW', '..'] },
-  guerrero: { J: '#8c929c', hat: ['W..SSS..W', '.SSSSSSS.'], tool: ['.W', '.W', '.W', 'YY', '.T', '..'] },
-  arquero: { J: '#3f7a3a', hat: ['......RR.', '.GGGGGGG.'], tool: ['T.', 'WT', 'WT', 'WT', 'T.', '..'] },
-  guardia: { J: '#35507f', hat: ['....R....', '.SSSSSSS.'], tool: ['..', 'LL', 'LY', 'LY', 'LL', 'L.'] }
+  campo: { J: '#4f7fc0', hat: ['............', '....YYYY....', '...YYYYYY...', 'YYYYYYYYYYYY'], at: 2, tool: ['S.S.S', 'S.S.S', 'SSSSS', '..T..', '..T..', '..T..', '..T..', '..T..', '..T..', '..T..'] },
+  bosque: { J: '#b8322a', hat: ['.....WW.....', '...GGGGGG...', '..GGGGGGGG..', '..VVVVVVVV..'], at: 3, tool: ['.TSS.', '.TSSS', '.TSSS', '.TSS.', '.T...', '.T...', '.T...', '.T...', '.T...'] },
+  mina: { J: '#6a6259', hat: ['............', '....OWWO....', '...OOWWOO...', '..OOOOOOOOO.'], at: 3, tool: ['.SSS.', 'SSTSS', 'S.T.S', '..T..', '..T..', '..T..', '..T..', '..T..', '..T..'] },
+  sabio: { J: '#6b4fb0', beard: 1, hat: ['......L.....', '.....LLL....', '....LLYLL...', '..LLLLLLLLL.'], at: 7, tool: ['LLLLL', 'LWWWL', 'LWKWL', 'LWWWL', 'LLLLL'] },
+  guerrero: { J: '#8c929c', hat: ['W..........W', 'WW.SSSSSS.WW', '.WSSSSSSSSW.', '..SSSSSSSS..'], at: 2, tool: ['..W..', '.WW..', '.WW..', '.WW..', '.WW..', '.WW..', 'YYYY.', '.TT..', '.TT..'] },
+  arquero: { J: '#3f7a3a', hat: ['.........R..', '....GGGGRR..', '...GGGGGG...', '.GGGGGGGGGG.'], at: 4, tool: ['WTT..', 'W..T.', 'W...T', 'W...T', 'W...T', 'W...T', 'W..T.', 'WTT..'] },
+  guardia: { J: '#35507f', hat: ['.....RR.....', '....RRRR....', '...SSSSSS...', '..SSSSSSSS..'], at: 5, tool: ['YYYYY', 'YLLLY', 'YLWLY', 'YWWWY', 'YLWLY', 'YLLLY', '.YLY.', '..Y..'] }
 };
+// Lo que llevan al almacén
+const PACK = { campo: ['.Y.Y.', 'YYYYY', '.YYY.', '.TTT.', '.YYY.'], bosque: ['CCCCY', 'TTTTT', 'CCCCY', 'TTTTT', 'CCCCY'], mina: ['..SS.', '.SSSS', 'SSNSS', 'SSSSS', 'NSSSN'] };
 const SHADE = [0, .22, -.2, .38, -.1, .12]; // tono propio de cada uno, para distinguir a dos del mismo oficio
+const STEP = [['..DD....DD..', '..DD....DD..'], ['..DD....DD..', '.DD......DD.'], ['....DDDD....', '....DD.DD...']];
+// o: legs (0 a 2), rot (giro de la herramienta en grados), blink, pack (lleva carga), sleep
 function villager(p, col, o = {}) {
-  const s = SKIN[p.job], k = SHADE[p.id % SHADE.length], lv = Pueblo.lvOf(p), e = o.blink ? 'B' : 'E';
-  const body = [`..B${e}B${e}B..`, '.BBBBBBB.', 'BJJJJJJJB', '.JJHHHJJ.', o.legs === 1 ? '.B..B..B.' : o.legs === 2 ? '..B.B.B..' : '..B...B..'];
-  const rows = [...s.hat, ...body], up = o.swing ? 0 : 1;
-  return pix(rows.map((r, i) => r + (s.tool[i - up] || '..')), { B: mix(col, k < 0 ? '#000000' : '#ffffff', Math.abs(k)), J: s.J, H: lv >= 5 ? '#ffd23f' : mix(s.J, '#000000', .35) });
+  const s = SKIN[p.job], k = SHADE[p.id % SHADE.length], lv = Pueblo.lvOf(p), e = o.blink || o.sleep ? 'B' : 'E', m = o.sleep ? 'c' : e;
+  const body = [...s.hat, '..BBBBBBBB..', `..BB${e}BB${e}BB..`, `..BB${m}BB${m}BB..`, s.beard ? '..BWWWWWWB..' : '..BBBBBBBB..', s.beard ? '.JJWWWWWWJJ.' : '.JJJJJJJJJJ.', s.beard ? 'BJJHWWWWHJJB' : 'BJJHHHHHHJJB', 'BJJJJJJJJJJB', '..JJJJJJJJ..', ...STEP[o.legs || 0]];
+  const pal = { B: mix(col, k < 0 ? '#000000' : '#ffffff', Math.abs(k)), J: s.J, H: lv >= 5 ? '#ffd23f' : mix(s.J, '#000000', .35) };
+  const pack = o.pack && PACK[p.job], tool = pack || s.tool, at = pack ? 6 : s.at;
+  return `<svg viewBox="0 0 19 15" shape-rendering="crispEdges">${cells(edge(body), pal)}${o.sleep ? '' : `<g transform="translate(11.6 ${at}) rotate(${pack ? 0 : o.rot || 0} 2.5 ${tool.length - 2})">${cells(edge(tool), pal)}</g>`}</svg>`;
 }
 
-/* ---------- aldeanos en la franja (más terreno, más se ven) ---------- */
+/* ---------- aldeanos en la franja: van a su trabajo, llevan la carga y descansan ---------- */
 const folk = new Map();
-const WHERE = { campo: .77, bosque: .47, mina: .82, sabio: .57, guerrero: .36, arquero: .4, guardia: .93 };
+const WHERE = { campo: .76, bosque: .535, mina: .85, sabio: .585, guerrero: .467, arquero: .42, guardia: .93 };
+// Giro de la herramienta en cada paso del trabajo
+const WORK = { campo: [0, -18, -18, 24, 24, 10], bosque: [-30, -30, 35, 35, 10, 0], mina: [-35, -35, 30, 30, 5, 0], sabio: [0], guerrero: [-25, -25, 60, 60, 20, 0], arquero: [0], guardia: [0, 0, -8, -8] };
+const CHIP = { campo: '#ffd23f', bosque: '#c8743a', mina: '#c9ced6', guerrero: '#fff3b0' };
+const EMO = { heart: PROPS.heart, idea: ['.YYY.', 'YYYYY', 'YYYYY', '.YYY.', '.SSS.'], food: ['.CC..', 'CCCC.', 'CCCC.', '.CCW.', '...WW'], zz: ['LLL..', '.L...', 'LLLLL', '...L.', '..LLL'], note: ['.KKKK', '.K..K', '.K..K', 'KK.KK', 'KK.KK'] };
+function spawnFx(cls, x, html, ms, css = '') { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${x * 100}%;${css}`; el.innerHTML = html; $('gente').append(el); setTimeout(() => el.remove(), ms) }
+function emote(v, k) { spawnFx('emo', v.x, pix(EMO[k]), 1900) }
+function chips(v, c) { for (let i = 0; i < 3; i++) spawnFx('chip', v.x + v.dir * 24 / C.home.w, '', 600, `background:${c};--dx:${Math.round(v.dir * (4 + rnd() * 18))}px;--up:${-Math.round(10 + rnd() * 16)}px`) }
+// de varios puntos cerca de su trabajo, elige el más despejado
+function goal(p) {
+  const busy = [...folk].filter(([id]) => id !== p.id).map(([, v]) => v.to), room = x => Math.min(1, ...busy.map(b => Math.abs(b - x)));
+  return Array.from({ length: 6 }, () => clamp(WHERE[p.job] + (rnd() - .5) * (p.job === 'campo' ? .15 : .075), .04, .965)).reduce((a, x) => room(x) > room(a) ? x : a);
+}
+function liveOne(v, p, wide, night) {
+  const dx = v.to - v.x, sp = 2.4 / wide; v.n++;
+  if (Math.abs(dx) > sp) { v.dir = Math.sign(dx); v.x += v.dir * sp; return { legs: [1, 0, 2, 0][Math.floor(v.n / 2) % 4], bob: Math.floor(v.n / 2) % 2, pack: v.pack } }
+  v.x = v.to;
+  if (v.pack) { v.pack = false; v.to = goal(p); emote(v, 'heart'); return {} }
+  // de noche la mayoría duerme en su puesto; la guardia y los que tienen turno siguen
+  if (night && p.job !== 'guardia' && p.id % 3) { if (v.n % 90 === p.id) emote(v, 'zz'); return { sleep: true } }
+  if (TW.cheer > 0 && v.n % 40 < 12) return { bob: Math.floor(v.n / 3) % 2 * 3, rot: -20 };
+  if (TW.food <= 0 && rnd() < .006) emote(v, 'food');
+  if (v.n - v.t0 > 130 + p.id * 9) {
+    v.t0 = v.n; if (PACK[p.job] && rnd() < .65) { v.pack = true; v.to = (TW.b.almacen ? TPOS.almacen[0] : TPOS.casas[0]) + (rnd() - .5) * .03 } else v.to = goal(p);
+    return {};
+  }
+  const turn = WORK[p.job], rot = turn[Math.floor(v.n / 3) % turn.length];
+  if (p.job === 'guardia') v.dir = p.id % 2 ? 1 : -1; if (p.job === 'arquero') v.dir = 1;
+  if (CHIP[p.job] && v.n % (turn.length * 3) === 6) chips(v, CHIP[p.job]);
+  if (p.job === 'arquero' && v.n % 34 === 0 && v.x < .49) spawnFx('flecha', v.x, pix(['K.....S', 'TTTTTTS', 'K.....S']), 500, `--far:${Math.round((.498 - v.x) * wide)}px`);
+  if (p.job === 'sabio' && rnd() < .004) emote(v, 'idea');
+  if (rnd() < .0008) emote(v, 'note');
+  return { rot, bob: rot < -20 ? 1 : 0 };
+}
 setInterval(() => {
-  if (!TW) return; const wide = C.home.w, list = TW.pop.slice(0, Math.floor(wide / 65)), col = LN ? LN.color : PAL.B;
+  if (!TW) return; const wide = C.home.w, list = TW.pop.slice(0, Math.floor(wide / 65)), col = LN ? LN.color : PAL.B, night = dimNow() > .4;
   for (const [id, v] of folk) if (!list.some(p => p.id === id)) { v.el.remove(); folk.delete(id) }
   for (const p of list) {
     let v = folk.get(p.id);
-    if (!v) { const el = document.createElement('div'); el.className = 'ald'; el.dataset.hit = ''; $('gente').append(el); v = { el, x: .2, to: .2, n: p.id * 3, dir: 1 }; folk.set(p.id, v) }
-    v.n++; const dx = v.to - v.x, walking = Math.abs(dx) > 3 / wide;
-    if (walking) { v.dir = Math.sign(dx); v.x += v.dir * Math.min(3 / wide, Math.abs(dx)) } else if (rnd() < .02) v.to = clamp(WHERE[p.job] + (rnd() - .5) * .18, .05, .97);
-    const st = Math.floor(v.n / 2) % 2, blink = v.n % 30 < 2, lv = Pueblo.lvOf(p), key = [walking, st, blink, p.job, lv, col, !!p.hero].join();
-    if (key !== v.key) { v.key = key; v.el.innerHTML = villager(p, col, { legs: walking ? 1 + st : 0, swing: !walking && st, blink }); v.el.classList.toggle('hero', !!p.hero); v.el.title = `${p.hero ? 'Héroe ' : ''}${p.n} · ${Pueblo.JOBS[p.job].n} nv ${lv}` }
-    v.el.style.left = `calc(${v.x * 100}% - 13px)`; v.el.style.transform = `scaleX(${v.dir})`;
+    if (!v) { const el = document.createElement('div'), x = goal(p); el.className = 'ald'; $('gente').append(el); v = { el, x, to: x, n: p.id * 7, t0: p.id * 7, dir: p.id % 2 ? 1 : -1, job: p.job }; folk.set(p.id, v) }
+    if (v.job !== p.job) { v.job = p.job; v.pack = false; v.to = goal(p); emote(v, 'note') }
+    const o = liveOne(v, p, wide, night), lv = Pueblo.lvOf(p); o.blink = v.n % 46 < 2;
+    const key = [o.legs, o.rot, o.pack, o.sleep, o.blink, p.job, lv, col, !!p.hero].join();
+    if (key !== v.key) { v.key = key; v.el.innerHTML = villager(p, col, o); v.el.classList.toggle('hero', !!p.hero); v.el.dataset.tip = `${p.hero ? 'Héroe ' : ''}${p.n} · ${Pueblo.JOBS[p.job].n} nivel ${lv}` }
+    const tr = `translate(${Math.round(v.x * wide) - 19}px,${-(o.bob || 0) * 2}px) scaleX(${v.dir})`; if (tr !== v.tr) { v.tr = tr; v.el.style.transform = tr }
   }
-}, 140);
+}, 80);
 
 /* ---------- tamaño del terreno ---------- */
 let compact = localStorage.getItem('terrenoCompacto') === '1';

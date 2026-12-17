@@ -34,7 +34,7 @@ Para abrirlo sin consola, haz doble clic en `Clawdito.exe` (necesita la carpeta 
 
 ### El personaje
 - El dibujo se genera en código, píxel a píxel y cuadro a cuadro, sin imágenes.
-- Tiene unas 35 animaciones: caminar, correr, comer, dormir acostado, bailar, martillar, pintar con spray, cavar, leer, levantar pesas, bañarse, marearse, estornudar, bostezar, tropezarse, saludar, asomarse escondido, volar cuando lo lanzan y otras.
+- Tiene unas 40 animaciones: tocar guitarra, hacer malabares, meditar, dar volteretas, caminar, correr, comer, dormir acostado, bailar, martillar, pintar con spray, cavar, leer, levantar pesas, bañarse, marearse, estornudar, bostezar, tropezarse, saludar, asomarse escondido, volar cuando lo lanzan y otras.
 - Se mueve de forma continua: respira, se inclina al caminar, se estira y se aplasta al saltar o caer, tiene sombra y levanta polvo.
 - Los ojos siguen al cursor.
 - Tiene 13 gorros según la época. Se los prueba solo y se le vuelan si lo lanzas fuerte.
@@ -85,8 +85,9 @@ Para abrirlo sin consola, haz doble clic en `Clawdito.exe` (necesita la carpeta 
 - **Oficios:** granjero, leñador y minero juntan recursos; el sabio da ciencia para pasar de época. Cada aldeano sube de nivel en lo que hace.
 - **Entrenamiento:** con un cuartel se entrenan guerreros (ataque), arqueros (equilibrados) y guardias (defensa). Cada nivel de cuartel permite 2 niveles más. Comen más que el resto.
 - **Edificios:** 8 tipos. El nivel máximo es 2 por época, hasta 10.
-- **Terreno:** parte en 600 px y crece 20 px por cada nivel de edificio, hasta el ancho de la pantalla. En el panel se puede dejar «compacto».
-- **Aspecto:** cada oficio tiene su gorro, ropa y herramienta; desde el nivel 5 llevan cinturón dorado. Con el mouse encima se ve nombre, oficio y nivel.
+- **Terreno:** usa todo el ancho de la pantalla. En el panel se puede dejar «compacto».
+- **Aspecto:** cada oficio tiene su gorro, ropa y herramienta; desde el nivel 5 llevan cinturón dorado. Con el mouse encima de un aldeano o edificio se ve qué es y su nivel.
+- **Vida diaria:** trabajan con su herramienta, llevan la carga al almacén, practican tiro y de noche casi todos duermen. Los edificios cambian de materiales en cada época.
 - **Sucesos:** cada 15 a 35 minutos hay lobos, cosechas, caravanas, viajeros o fiestas. La defensa decide si los lobos se llevan comida.
 - **Con hambre** nadie muere, pero producen la mitad y no entrenan.
 - **Héroes:** un soldado de nivel 4 puede ser héroe (80 de comida). Vale por dos y lleva arma, armadura y amuleto mejorables. Hay cupo para 1 a 3, según el cuartel.

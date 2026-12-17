@@ -45,6 +45,13 @@ pet/home  --lan-->  main.js  -->  Lan (lan.js)  -->  UDP/TCP  y  Room (online.js
 
 Los archivos de cada ventana se cargan con `<script>` y comparten el ámbito global: el orden en el HTML importa y los nombres no pueden repetirse entre ellos. `pueblo.js`, `lan.js` y `online.js` también se cargan desde Node en las pruebas.
 
+## Dibujo
+
+- `pix()` dibuja un mapa de letras; `edge()` le agrega contorno. Los edificios están en `TSPR`, los aldeanos en `SKIN`, y los colores por época en `EPOCA` y `ERA_COL`.
+- Puestos: `TPOS` (edificios), `WHERE` (aldeanos), `BSPOT` (obras de Clawdito) y `SPOT` (cueva, tina, basurero). Son fracciones del ancho y no deben encimarse.
+- **Rendimiento:** la casa se dibuja cada 80 ms y el monito a 15 cuadros por segundo en reposo. No agregar animaciones CSS infinitas ni `requestAnimationFrame` en la casa: obligan a redibujar a 60 cuadros.
+- Los edificios y aldeanos no llevan `data-hit`: los clics pasan a la ventana de abajo, y `data-tip` muestra su nombre.
+
 ## Estado guardado
 
 - `%APPDATA%\clawdito`: lo comparten la versión instalada y la de desarrollo. **Son datos reales del jugador: no borrarlos.**
@@ -64,7 +71,7 @@ Los archivos de cada ventana se cargan con `<script>` y comparten el ámbito glo
 - **Misiones:** 3 al día. Salen de la fecha local, con un hash.
 - **Jefe del día:** sale de la fecha, así todos ven el mismo sin servidor. Cada uno informa su propio daño y se suman.
 - **Comercio:** lo ofrecido se descuenta al publicar. Cada compra lleva un identificador `tx`, para que un reintento no cobre dos veces.
-- **Terreno:** 600 px más 20 por nivel de edificio, hasta el ancho de la pantalla, o «compacto».
+- **Terreno:** todo el ancho de la pantalla, o «compacto» (1000 px). La franja mide 99 px de alto.
 
 ## Red
 
@@ -86,13 +93,13 @@ Los archivos de cada ventana se cargan con `<script>` y comparten el ámbito glo
 - El actualizador solo funciona en la versión instalada y con el repositorio público. Busca al abrir y cada 4 horas.
 - No subir a git `node_modules` ni `instalador`: el instalador supera los 100 MB que acepta GitHub y va en Releases.
 
-## Estado del proyecto (16 de diciembre de 2026, versión 1.3.0)
+## Estado del proyecto (16 de diciembre de 2026, versión 1.4.0)
 
 Probado: la lógica, la red entre dos clientes en un mismo PC y el servidor en local. La primera versión de las visitas se vio en pantalla.
 
 Pendiente de probar:
 - Dos PC distintos, por LAN y por internet.
-- En pantalla: poblado, terreno, skins, pestañas nuevas y sala online.
+- En pantalla, con uso real: el rediseño de la 1.4.0 (solo visto en capturas), su consumo de CPU y la sala online. La 1.3.0 usaba cerca de 1,4 núcleos en un i3-10100.
 - El instalador: no se ha ejecutado.
 
 Pendiente de hacer, en el orden sugerido:

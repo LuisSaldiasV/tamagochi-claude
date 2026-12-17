@@ -12,6 +12,7 @@ const newPet = () => ({ born: Date.now(), last: Date.now(), mem: [], h: 80, e: 8
   tr: { constructor: .6 + rnd() * .9, artista: .6 + rnd() * .9, travieso: .6 + rnd() * .9, gloton: .6 + rnd() * .9, flojo: .6 + rnd() * .9 } });
 let S; try { S = JSON.parse(localStorage.getItem('clawdito-app')) } catch (e) { }
 S = Object.assign(newPet(), S || {}); Pueblo.upgrade(S.town).ally = 0;
+S.builds = S.builds.slice(0, 3); if (!S.builds.every(b => BSPOT.includes(b.x))) S.builds.forEach((b, i) => { b.x = BSPOT[i] }); // partidas anteriores a la 1.4.0
 // lo que pasó mientras la app estuvo cerrada
 const away = Math.min(2 * 86400, (Date.now() - (S.last || Date.now())) / 1000);
 let welcome = null;
@@ -37,7 +38,7 @@ let pwT = 0;
 function remember(t) { S.mem.unshift({ t: Date.now(), txt: t }); S.mem = S.mem.slice(0, 40) }
 function save() { S.last = Date.now(); try { localStorage.setItem('clawdito-app', JSON.stringify(S)) } catch (e) { } if (!pwT) pwT = setTimeout(() => { pwT = 0; pushWorld() }, 100) }
 const toHome = d => api.send('toHome', d);
-function pushWorld() { const pw = Pueblo.power(S.town, S.era); toHome({ S, town: { pop: S.town.pop.length, pow: pw.atk + pw.def, land: Pueblo.land(S.town) }, mode, asleep, think: thinkTxt, petX: P.gx, away: !atHome(), sleepAt: P.bed }) }
+function pushWorld() { const pw = Pueblo.power(S.town, S.era); toHome({ S, town: { pop: S.town.pop.length, pow: pw.atk + pw.def }, mode, asleep, think: thinkTxt, petX: P.gx, away: !atHome(), sleepAt: P.bed }) }
 const think = t => { thinkTxt = t ? 'Clawdito ' + t : ''; pushWorld() };
 const log = t => { if (/^(Construyó|Descubrió|Derribó|Lo encontraste|Los invitados|Se le voló)/.test(t)) remember(t); toHome({ log: t }) };
 let bt; function say(t, ms = 2400) { const b = $('bubble'); b.textContent = t; b.classList.add('on'); clearTimeout(bt); bt = setTimeout(() => b.classList.remove('on'), ms) }
@@ -76,21 +77,25 @@ const ANIM = {
   fly: { ms: 90, f: [{ arms: 'up', legs: 3, eyes: 'o' }, { arms: 'down', legs: 4, eyes: 'o' }] }, proud: { ms: 400, f: [{ arms: 'up', eyes: 'h', dy: -2 }, { arms: 'up', eyes: 'h' }] },
   trip: { ms: 500, f: [{ rot: 85, dy: 8, eyes: 'x', arms: 'up' }, { rot: 85, dy: 8, eyes: 'x' }] }, yawn: { ms: 350, f: [{ mouth: 1, eyes: 'c', arms: 'up', sy: 1.08 }, { mouth: 1, eyes: 'c', arms: 'up', sy: 1.12 }] },
   sit: { ms: 900, f: [{ sy: .82, legs: 3 }, { sy: .82, legs: 3, dy: 1, eyes: 'c' }] }, sneeze: { ms: 160, f: [{ eyes: 'c', sy: 1.1, dy: -2 }, { eyes: 'c', sy: 1.1 }, { eyes: 'c', sy: .85, dx: 6, mouth: 1 }, { sy: .9 }] },
+  guitar: { ms: 220, f: [{ eyes: 'h', prop: 'guitarra', rot: -4 }, { eyes: 'h', prop: 'guitarra', rot: 4, dy: -2 }] }, juggle: { ms: 200, f: [{ arms: 'up', eyes: 'o' }, { arms: 'up', eyes: 'o', dy: -1 }] }, zen: { ms: 900, f: [{ eyes: 'c', legs: 4, dy: -14 }, { eyes: 'c', legs: 4, dy: -18 }] },
   jump: { ms: 180, f: [{ sy: .8 }, { dy: -30, arms: 'up', eyes: 'h' }, { dy: -18, arms: 'up' }, {}] },
   dig: { ms: 160, f: [{ arms: 'down', rot: 14, dy: 2, eyes: 'd' }, { arms: 'down', rot: 6, eyes: 'd' }] },
-  lie: { ms: 1000, f: [{ eyes: 'c', rot: 90, dy: -16 }, { eyes: 'c', rot: 90, dy: -16, sx: 1.04 }] },
+  lie: { ms: 1000, f: [{ eyes: 'c', rot: 90, dy: -20 }, { eyes: 'c', rot: 90, dy: -20, sx: 1.04 }] },
   peek: { ms: 700, f: [{ eyes: 'o', arms: 'down' }, { eyes: 'o', arms: 'down', dy: 2 }] },
   protest: { ms: 300, f: [{ eyes: 'r', arms: 'up', dy: -6 }, { eyes: 'r', arms: 'up' }] }
 };
 let TF = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 }, lastKey = '', lastT = performance.now(), D = null, hitNow = false, lastMove = '';
+let curT = 0, cur = { x: 0, y: 0 };
 function frame(now) {
+  // quieto basta con 15 cuadros por segundo; en movimiento, 60
+  if (!D && !P.air && !['walk', 'run', 'work', 'fly', 'shake'].includes(P.anim) && !P.rot && now - P.squash > 200 && now - lastT < 62) { requestAnimationFrame(frame); return }
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   // arrastre: sigue al cursor real por todo el escritorio
   if (D && D.kind === 'carry') {
     const c = api.sync('cursor'), t = performance.now(), q = (t - D.pt) / 1000;
     if (q > 0) { D.vx = D.vx * .4 + (c.x - D.px) / q * .6; D.vy = D.vy * .4 + (D.py - c.y) / q * .6 }
     D.shake += Math.abs(c.x - D.px); D.px = c.x; D.py = c.y; D.pt = t;
-    P.gx = clamp(c.x, minX(), maxX()); P.y = Math.max(0, floorAt(P.gx) - c.y - 30);
+    P.gx = clamp(c.x, minX(), maxX()); P.y = Math.max(0, floorAt(P.gx) - c.y - 42);
     if (D.shake > 3000 && !D.diz) { D.diz = 1; say('me estoy mareando...') }
   }
   // cambio de pantalla: el piso puede quedar más arriba o más abajo
@@ -110,12 +115,12 @@ function frame(now) {
   const A = ANIM[P.anim] || ANIM.idle, fr = Object.assign({}, A.f[Math.floor(now / A.ms) % A.f.length]);
   if (P.anim === 'idle' && now % 3800 < 140) fr.eyes = 'c';
   if (P.anim === 'idle' && S.s < 30) fr.eyes = 's';
-  if (!P.carried && !P.air && !fr.eyes) { const c = api.sync('cursor'); LOOK = Math.round(clamp((c.x - P.gx) / 260, -1, 1) * .35 * P.dir * 10) / 10 } else LOOK = 0;
+  if (!P.carried && !P.air && !fr.eyes) { if (now - curT > 150) { curT = now; cur = api.sync('cursor') } const c = cur; LOOK = Math.round(clamp((c.x - P.gx) / 260, -1, 1) * .35 * P.dir * 10) / 10 } else LOOK = 0;
   fr.hat = P.hatOff ? E4 : HATL[S.hat].m; fr.cave = S.era === 0; fr.dirty = S.l < 40;
   const col = S.s < 30 ? '#9bbf6a' : COLOR, key = JSON.stringify(fr) + col + LOOK;
   if (key !== lastKey) {
-    lastKey = key; $('spr').innerHTML = pix(frameMap(fr), { B: col });
-    const p = fr.prop || P.prop, pe = $('prop'), it = p && p.startsWith('it:'), pm = p && (it ? IT[p.slice(3)].m : PROPS[p.replace(/2$/, '')]); pe.className = p ? 'p-' + (it ? 'book' : p) : ''; pe.innerHTML = pm ? pix(pm) : '';
+    lastKey = key; $('spr').innerHTML = pixEdge(frameMap(fr), { B: col });
+    const p = fr.prop || P.prop, pe = $('prop'), it = p && p.startsWith('it:'), pm = p && (it ? IT[p.slice(3)].m : PROPS[p.replace(/2$/, '')]); pe.className = p ? 'p-' + (it ? 'book' : p) : ''; pe.innerHTML = pm ? pixEdge(pm) : '';
   }
   let sy = fr.sy || 1, sx = fr.sx || 1, dy = fr.dy || 0, rot = fr.rot || 0, dx = fr.dx || 0;
   if (['walk', 'run', 'work'].includes(P.anim)) { const ph = now / (P.anim === 'run' ? 70 : 120); dy -= Math.abs(Math.sin(ph)) * 6; sy *= 1 - Math.abs(Math.cos(ph)) * .07; sx *= 1 + Math.abs(Math.cos(ph)) * .05; rot += P.anim === 'run' ? 10 : 5; if (rnd() < (P.anim === 'run' ? .25 : .05)) particle('dust', -30 * P.dir, 4) }
@@ -169,6 +174,10 @@ function choose() {
     ['está haciendo cosas raras', 20, micro],
     ['quiere bailar', 7 + S.f * .14, dance],
     ['da una vuelta', 18, wander],
+    ['toca la guitarra', (5 + b * .12) * T.artista, guitar],
+    ['practica malabares', (5 + b * .12) * T.travieso, juggle],
+    ['medita', S.e > 30 ? 5 * T.flojo : 0, zen],
+    ['practica volteretas', S.e > 40 ? 6 + b * .1 : 0, flips],
     ['quiere jugar', ball ? 30 + b * .6 : 0, () => playBall(ball)],
     ['quiere leer', book ? 24 + b * .3 : 0, () => readFloor(book)],
     ['saca el celular', 5 + b * .15, phone],
@@ -188,7 +197,7 @@ function choose() {
     ['visita su construcción', done.length || S.era === 0 ? 14 + b * .3 : 0, () => visitBuild(done)]);
   if (S.s < 40) { const okSick = ['tiene hambre', 'tiene sueño', 'quiere comerse', 'vuelve a su casa', 'busca su gorro', 'está tranquilo']; C2.forEach(c => { if (!okSick.some(n => c[0].startsWith(n))) c[1] = 0 }); C2.push(['no se siente bien', 70, sickRest]) }
   const tot = C2.reduce((a, c) => a + c[1], 0); let r = rnd() * tot;
-  for (const c of C2) if ((r -= c[1]) <= 0) return c; return C2[13];
+  for (const c of C2) if ((r -= c[1]) <= 0) return c; return C2.find(c => c[2] === wander);
 }
 async function brain() { for (; ;) { await sleep(2500 + rnd() * 6000); if (!ok()) continue; const c = choose(); think(c[0]); try { await c[2]() } catch (e) { } if (P.lock === 0) reset(); think('') } }
 
@@ -209,7 +218,7 @@ function wake() { if (P.bed != null) { P.hidden = false; P.bed = null; pushWorld
 async function nap() { say(pick(['tengo tuto', 'me voy a acostar', 'una siestita'])); try { await goToBed(); for (let i = 0; i < 12; i++) { await wait(800); if (P.bed == null) particle('z', 20, 50); chg({ e: 4 }) } } finally { wake() } P.anim = 'yawn'; await wait(800) }
 async function build() {
   let b = S.builds.find(b => b.p < bcells(BUILDS[b.e].m).length);
-  if (!b) { if (S.builds.length >= 3) return wander(); let x, n = 0; do { x = .28 + rnd() * .5; n++ } while (n < 20 && S.builds.some(o => Math.abs(o.x - x) < .17)); b = { e: S.era, x, p: 0 }; S.builds.push(b); say('voy a hacer ' + BUILDS[b.e].n) }
+  if (!b) { if (S.builds.length >= 3) return wander(); const x = BSPOT.find(x => !S.builds.some(o => o.x === x)); b = { e: S.era, x, p: 0 }; S.builds.push(b); say('voy a hacer ' + BUILDS[b.e].n) }
   await walkTo(HX(b.x) - 34); P.dir = 1; P.anim = 'build'; P.prop = 'hammer'; const total = bcells(BUILDS[b.e].m).length;
   for (let i = 0; i < 6 + rnd() * 10 && b.p < total; i++) { await wait(400); b.p++; save(); toHome({ hit: S.builds.indexOf(b) }); beep(240 + rnd() * 80, .05, 'square', .04); particle('spark', 50, 40); chg({ e: -.6, bore: -3 }) }
   if (b.p >= total) { P.prop = null; P.anim = 'happy'; say('¡terminé ' + BUILDS[b.e].n + '!', 3000); chg({ sci: 22, f: 15 }); log('Construyó ' + BUILDS[b.e].n + ' él solo.'); await wait(1200) }
@@ -229,6 +238,15 @@ async function graffiti() {
   chg({ caos: angry ? 9 : 2, f: 6, bore: -30 }); if (angry) log('Rayó la pared. Usa la esponja.'); P.anim = 'happy'; say(angry ? 'jajaja' : '¿te gusta?'); await wait(900);
 }
 async function dance() { P.anim = 'dance'; say(pick(['♪ la la la', 'bailando solo', '¡mira mis pasos!'])); for (let i = 0; i < 10; i++) { if (i % 2) particle('note'); beep([523, 659, 784, 659][i % 4], .12, 'triangle', .025); await wait(320) } chg({ f: 6, bore: -12 }) }
+async function guitar() { P.anim = 'guitar'; say(pick(['♪ un temazo ♪', '♪ para ustedes ♪'])); const notes = [392, 440, 523, 587, 659, 523]; for (let i = 0; i < 14; i++) { if (i % 2) particle('note', rnd() * 40 - 20, 80); beep(notes[(i * 5) % 6], .22, 'triangle', .025); await wait(330) } P.anim = 'proud'; say('¡gracias, gracias!'); chg({ f: 8, bore: -18 }); await wait(900) }
+async function juggle() {
+  P.anim = 'juggle'; say('¡miren esto!');
+  const balls = ['#e0463a', '#ffd23f', '#3a6bd9'].map(R => { const el = document.createElement('div'); el.className = 'ball'; el.innerHTML = pix(edge(PROPS.bola), { R }); $('fx').append(el); return el }), t0 = Date.now();
+  try { while (Date.now() - t0 < 5000) { balls.forEach((el, i) => { const a = (Date.now() - t0) / 900 + i / 3, k = a % 1, side = Math.floor(a) % 2 ? 1 : -1; el.style.transform = `translate(${side * (k * 2 - 1) * 28}px,${-Math.sin(k * Math.PI) * 48}px)` }); await wait(30) } } finally { balls.forEach(el => el.remove()) }
+  if (rnd() < .3) { P.anim = 'dizzy'; say('¡ay, mi cabeza!') } else { P.anim = 'proud'; say('¡ta-da!') } chg({ f: 7, bore: -18, e: -3 }); await wait(1100);
+}
+async function zen() { P.anim = 'zen'; say(pick(['ommm...', 'paz interior']), 3500); for (let i = 0; i < 8; i++) { particle('spark', rnd() * 80 - 40, 30); await wait(800) } chg({ f: 6, e: 5, caos: -8, bore: -10 }) }
+async function flips() { say(pick(['¡hop!', '¡mira esto!'])); for (let i = 0; i < 3; i++) { P.anim = 'happy'; await spin(520); P.squash = performance.now(); particle('dust', 0, 4); beep(420 + i * 120, .06, 'triangle', .03); await wait(260) } P.anim = 'proud'; chg({ f: 5, bore: -12, e: -5 }); await wait(800) }
 async function playBall(it) {
   for (let k = 0; k < 4; k++) {
     if (!S.floor.includes(it)) return; await walkTo(HX(it.x) - 16 * P.dir); P.anim = 'kick'; await wait(160); beep(300, .06);
@@ -273,7 +291,7 @@ async function dig() {
 }
 async function climbDown() { P.air = true; P.vy = 320; P.vx = 90 * P.dir; P.anim = 'fly'; await wait(700) }
 async function visitBuild(done) {
-  const b = done.length ? pick(done) : null, x = b ? b.x : SPOT.cave, e = b ? b.e : 0, h = b ? BUILDS[e].m.length * 7 - 6 : 0;
+  const b = done.length ? pick(done) : null, x = b ? b.x : SPOT.cave, e = b ? b.e : 0, h = b ? BUILDS[e].m.length * BW + 10 : 0;
   await walkTo(HX(x) - 20); P.dir = 1;
   const r = rnd();
   if (b && e === 4 && r < .5) {
@@ -391,7 +409,7 @@ function toggleLight() {
 
 /* ---------- poblado (reglas en pueblo.js) ---------- */
 async function cheerTown() {
-  await walkTo(HX(.36)); P.anim = 'protest'; say(pick(['¡vamos, equipo!', '¡a entrenar!', '¡más fuerte!', '¡esto es un imperio!'])); await wait(2200);
+  await walkTo(HX(.445)); P.anim = 'protest'; say(pick(['¡vamos, equipo!', '¡a entrenar!', '¡más fuerte!', '¡esto es un imperio!'])); await wait(2200);
   S.town.cheer = 3; chg({ bore: -15, f: 4, e: -3 }); P.anim = 'proud'; await wait(900);
 }
 let townT = Date.now(), townEv = Date.now() + (10 + rnd() * 15) * 60000;
@@ -511,8 +529,8 @@ async function bath() {
   for (let i = 0; i < 10; i++) { particle('bub', rnd() * 60 - 30, 40); beep(1200 + rnd() * 600, .03, 'sine', .015); await wait(320) }
   chg({ l: 100, f: S.tr.flojo > 1 ? 8 : -4 }); P.anim = 'shake'; for (let i = 0; i < 6; i++) particle('drop', rnd() * 80 - 40, 60); await wait(700); await walkTo(HX(.65));
 }
-const overTub = (x, y) => Math.abs(x - HX(SPOT.tub)) < 36 && y > C.home.y + C.home.h - 60;
-const overPet = (x, y, pad = 12) => !P.hidden && Math.abs(x - P.gx) < 20 + pad && y > floorAt(P.gx) - P.y - 42 - pad && y < floorAt(P.gx) - P.y + pad;
+const overTub = (x, y) => Math.abs(x - HX(SPOT.tub)) < 52 && y > C.home.y + C.home.h - 80;
+const overPet = (x, y, pad = 12) => !P.hidden && Math.abs(x - P.gx) < 28 + pad && y > floorAt(P.gx) - P.y - 58 - pad && y < floorAt(P.gx) - P.y + pad;
 
 // ratón dentro de la ventana del monito
 function sprHit(x, y) { const b = $('spr').getBoundingClientRect(); return !P.hidden && x > b.left - 6 && x < b.right + 6 && y > b.top - 6 && y < b.bottom + 6 }

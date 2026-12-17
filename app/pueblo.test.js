@@ -52,6 +52,9 @@ test('monito: una partida antigua gana poblado y conserva lo suyo', () => {
   const f = w.run('townT -= 60000; S.town.stone'); w.iv.forEach(f => f()); assert.ok(w.run('S.town.stone') > f); w.run('pushWorld()');
   assert.equal(JSON.parse(w.store.get('clawdito-app')).town.b.casas, 2); assert.equal(w.sent.filter(s => s[0] === 'toHome').pop()[1].town.pop, 4);
 });
+test('monito: las obras de una partida antigua se mudan a su lugar', () => {
+  const w = page('pet.html', { builds: [{ e: 0, x: .5, p: 40 }, { e: 1, x: .7, p: 3 }] }); assert.deepEqual(JSON.parse(w.run('JSON.stringify(S.builds.map(b => [b.x, b.p]))')), [[.245, 40], [.685, 3]]);
+});
 test('monito: el poblado avanza con la app cerrada', () => {
   const t = P.fresh(), w = page('pet.html', { last: Date.now() - 3 * 3600e3, town: t }); assert.equal(w.run('S.town.pop.length'), 4);
 });
@@ -61,14 +64,26 @@ test('casa: dibuja panel, edificios y aldeanos con lo que manda el monito', () =
   assert.match(w.id('tRes').innerHTML, /Comida <b>40/); assert.match(w.id('tPeople').innerHTML, /Tito/); assert.match(w.id('tBld').innerHTML, /Cuartel/); assert.match(w.id('tback').innerHTML, /svg/);
   w.iv.forEach(f => f()); assert.equal(w.run('folk.size'), 2);
   const skins = w.run("Object.keys(Pueblo.JOBS).map(job => villager({ id: 1, job, xp: {} }, '#d97757'))"); assert.equal(new Set(skins).size, 7); assert.ok(skins.every(s => !s.includes('undefined') && !s.includes('#000"')));
-  assert.ok(w.run("Object.values(SKIN).every(s => s.hat.every(r => r.length === 9) && s.tool.every(r => r.length === 2))"));
+  assert.ok(w.run("Object.values(SKIN).every(s => s.hat.every(r => r.length === 12) && s.tool.every(r => r.length === 5))"));
   const before = w.run('trees.length'); w.emit('cfg', { ds: [], home: { x: 0, y: 0, w: 1500, h: 108 } }); assert.equal(w.run('SW'), 500); assert.ok(w.run('trees.length') > before); assert.ok(w.sent.some(s => s[0] === 'tall' && s[1] === true));
 });
 test('casa: avisa de la versión nueva y la instala al hacer clic', () => {
   const w = page('home.html'), b = w.id('bUpd'); w.emit('update', { s: 'hay', v: '1.4.0', p: 0 }); assert.equal(b.textContent, 'Actualizar'); assert.equal(b.style.display, ''); assert.match(w.id('banner').textContent, /1\.4\.0/);
   b.onclick(); assert.deepEqual(w.sent.pop(), ['update', 'install']); w.emit('update', { s: 'baja', v: '1.4.0', p: 30 }); assert.equal(b.textContent, 'Bajando 30%'); w.emit('update', { s: 'aldia', v: '', p: 0 }); assert.equal(b.style.display, 'none');
 });
-test('el terreno crece con los edificios', () => { const t = P.fresh(); assert.equal(P.land(t), 600); t.b.granja = 2; assert.equal(P.land(t), 640) });
+test('aldeanos y edificios: los dibujos calzan y los puestos no se enciman', () => {
+  const w = page('home.html');
+  assert.ok(w.run("Object.values(TSPR).every(m => m.every(r => r.length === m[0].length))"));
+  const spots = JSON.parse(w.run('JSON.stringify([...Object.values(TPOS).flat(), ...BSPOT])')).sort((a, b) => a - b); spots.slice(1).forEach((x, i) => assert.ok(x - spots[i] > .024, spots[i] + ' y ' + x));
+  assert.ok(!/undefined|NaN/.test(w.run("[0, 1, 2, 3, 4].map(e => Object.keys(TSPR).map(k => pix(edge(TSPR[k]), townPal(e, .4))).join('')).join('')")));
+});
+test('aldeanos: trabajan, cargan, duermen y celebran sin salirse del mapa', () => {
+  const pet = page('pet.html'), w = page('home.html'); pet.run("Object.keys(S.town.b).forEach(k => S.town.b[k] = 4); S.town.pop = Object.keys(Pueblo.JOBS).map((job, i) => ({ ...S.town.pop[0], id: i + 1, n: 'A' + i, job, xp: {} })); pushWorld()");
+  w.emit('world', JSON.parse(JSON.stringify(pet.sent.filter(s => s[0] === 'toHome').pop()[1])));
+  for (const dim of [0, .5]) for (const cheer of [0, 5]) { w.run(`dimNow = () => ${dim}; TW.cheer = ${cheer}; 1`); for (let i = 0; i < 900; i++) w.iv.forEach(f => f()) }
+  assert.ok(w.run('[...folk.values()].every(v => v.x > 0 && v.x < 1 && !/undefined|NaN/.test(v.tr + v.el.innerHTML))')); assert.equal(w.run('folk.size'), 7);
+  for (const s of ['{ sleep: true }', '{ pack: true }', '{ legs: 1 }', '{ rot: -30 }']) assert.ok(!/undefined|NaN/.test(w.run(`Object.keys(SKIN).map(job => villager({ id: 1, job, xp: {} }, '#d97757', ${s})).join('')`)));
+});
 test('investigar cobra ideas, exige época y mejora la producción', () => {
   const t = P.fresh(), f = P.rate(t, t.pop[0]); assert.match(P.research(t, 'riego', 0), /ideas/); t.ideas = 500; assert.equal(P.research(t, 'riego', 0), ''); assert.equal(t.ideas, 485);
   assert.ok(Math.abs(P.rate(t, t.pop[0]) / f - 1.2) < 1e-9); assert.match(P.research(t, 'riego', 0), /Ya/); assert.match(P.research(t, 'robots', 0), /época/); assert.match(P.research(t, 'constructor', 4), /existe/);

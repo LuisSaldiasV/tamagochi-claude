@@ -6,23 +6,26 @@ function banner(t) { const b = $('banner'); b.textContent = t; b.style.display =
 const STATS = [['h', 'Comida'], ['e', 'Energía'], ['l', 'Limpieza'], ['f', 'Felicidad'], ['s', 'Salud'], ['lea', 'Lealtad'], ['sci', 'Ciencia'], ['bore', 'Aburrimiento'], ['caos', 'Caos']];
 
 /* ---------- lugares fijos ---------- */
-$('cave').innerHTML = pix(PROPS.cave); $('fire').innerHTML = pix(PROPS.fire); $('tub').innerHTML = pix(PROPS.tub); $('bin').innerHTML = pix(PROPS.bin);
+$('cave').innerHTML = pix(edge(PROPS.cave)); $('fire').innerHTML = pix(PROPS.fire); $('tub').innerHTML = pix(edge(PROPS.tub)); $('bin').innerHTML = pix(edge(PROPS.bin));
 const place = (el, fr, w) => el.style.left = `calc(${fr * 100}% - ${w / 2}px)`;
-place($('cave'), SPOT.cave, 66); place($('fire'), SPOT.cave, 17); place($('tub'), SPOT.tub, 52); place($('bin'), SPOT.bin + .02, 17);
+place($('cave'), SPOT.cave, 98); place($('fire'), SPOT.cave, 26); place($('tub'), SPOT.tub, 80); place($('bin'), SPOT.bin, 28);
 
 /* ---------- mundo ---------- */
-api.on('world', d => {
-  if (d.banner) banner(d.banner);
-  if (d.log) $('log').textContent = d.log;
-  if (d.pulse) { $('bMochila').classList.add('pulse'); setTimeout(() => $('bMochila').classList.remove('pulse'), 3500) }
-  if (d.hit !== undefined) { const el = $('bld' + d.hit); if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 120) } }
-  if (!d.S) return; W = d; const S = d.S;
+function drawStats(S) {
   $('bars').innerHTML = STATS.map(([k, n]) => { const v = Math.round(S[k]), low = k === 'caos' || k === 'bore' ? v > 65 : v < 25; return `<div class="bar"><span>${n}</span><i><b class="${low ? 'low' : ''}" style="width:${v}%"></b></i><span>${v}</span></div>` }).join('')
     + `<div class="bar"><span>Plata</span><span>$${S.coins}</span><span></span></div>`;
   const T = S.tr, N = { constructor: 'constructor', artista: 'artista', travieso: 'travieso', gloton: 'glotón', flojo: 'flojo' };
   $('traits').textContent = ERAS[S.era] + ' · personalidad ' + Object.keys(T).sort((a, b) => T[b] - T[a]).slice(0, 2).map(k => N[k]).join(' y ');
   const age = Math.floor((Date.now() - (S.born || Date.now())) / 86400000);
   $('mem').innerHTML = `<b>Tiene ${age} día${age === 1 ? '' : 's'}.</b> Recuerdos:<br>` + (S.mem && S.mem.length ? '' : '· todavía ninguno, se anotan solos<br>') + (S.mem || []).slice(0, 5).map(m => '· ' + m.txt.replace(/[&<>]/g, '')).join('<br>');
+}
+api.on('world', d => {
+  if (d.banner) banner(d.banner);
+  if (d.log) $('log').textContent = d.log;
+  if (d.pulse) { $('bMochila').classList.add('pulse'); setTimeout(() => $('bMochila').classList.remove('pulse'), 3500) }
+  if (d.hit !== undefined) { const el = $('bld' + d.hit); if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 120) } }
+  if (!d.S) return; W = d; const S = d.S;
+  if ($('stats').classList.contains('on')) drawStats(S);
   $('think').textContent = d.think || (d.away ? 'Clawdito anda fuera de casa' : '');
   $('cave').style.display = S.era === 0 ? '' : 'none'; $('fire').style.display = S.era === 0 && S.fire ? '' : 'none';
   $('bLuz').textContent = d.asleep ? 'Prender luz' : 'Apagar luz';
@@ -32,11 +35,11 @@ api.on('world', d => {
   $('party').querySelectorAll('.zz').forEach(z => z.remove());
   if (d.sleepAt != null && d.mode !== 'party') for (let i = 0; i < 3; i++) $('party').insertAdjacentHTML('beforeend', `<div class="zz" style="left:${d.sleepAt * 100}%;animation-delay:${i * .6}s">z</div>`);
   const kb = JSON.stringify(S.builds);
-  if (kb !== lastB) { lastB = kb; $('builds').innerHTML = S.builds.map((b, i) => { const m = BUILDS[b.e].m, set = new Set(bcells(m).slice(0, b.p)), mm = m.map((row, y) => [...row].map((ch, x) => set.has(x + ',' + y) ? ch : '.').join('')), w = m[0].length * 7; return `<div class="bld" id="bld${i}" style="left:calc(${b.x * 100}% - ${w / 2}px);width:${w}px">${pix(mm)}</div>` }).join('') }
+  if (kb !== lastB) { lastB = kb; $('builds').innerHTML = S.builds.map((b, i) => { const m = BUILDS[b.e].m, set = new Set(bcells(m).slice(0, b.p)), mm = m.map((row, y) => [...row].map((ch, x) => set.has(x + ',' + y) ? ch : '.').join('')), w = (m[0].length + 2) * BW; return `<div class="bld" id="bld${i}" style="left:calc(${b.x * 100}% - ${w / 2}px);width:${w}px">${pix(edge(mm))}</div>` }).join('') }
   const kg = JSON.stringify(S.graf);
   if (kg !== lastG) { lastG = kg; $('wall').innerHTML = S.graf.map((g, i) => `<span data-g="${i}" style="left:${g.x * 100}%;top:${g.y}%;color:${g.c};opacity:${g.o};transform:rotate(${g.r}deg) translateX(-50%)">${g.t.slice(0, g.n).replace(/[&<>]/g, '')}</span>`).join('') }
   const kf = JSON.stringify([S.floor, S.poops, S.hat]);
-  if (kf !== lastF) { lastF = kf; $('floor').innerHTML = S.floor.map((f, i) => `<div class="fl" data-hit data-i="${i}" style="left:calc(${f.x * 100}% - 7px)">${pix(f.k === 'gorro' ? HATL[S.hat].m : IT[f.k].m)}</div>`).join('') + S.poops.map((x, i) => `<div class="pp" data-hit data-p="${i}" style="left:calc(${x * 100}% - 5px)">${pix(PROPS.poop)}</div>`).join('') }
+  if (kf !== lastF) { lastF = kf; $('floor').innerHTML = S.floor.map((f, i) => `<div class="fl" data-hit data-i="${i}" style="left:calc(${f.x * 100}% - 11px)">${pix(edge(f.k === 'gorro' ? HATL[S.hat].m : IT[f.k].m))}</div>`).join('') + S.poops.map((x, i) => `<div class="pp" data-hit data-p="${i}" style="left:calc(${x * 100}% - 9px)">${pix(edge(PROPS.poop))}</div>`).join('') }
 });
 let partyOn = false, beat = null, AC = null;
 function party(on) {
@@ -55,7 +58,7 @@ $('bMochila').onclick = () => { $('bag').classList.toggle('on'); tallNow() };
 $('bag').innerHTML = Object.entries(IT).filter(([k, v]) => !v.toy && !v.hat).map(([k, v]) => `<div class="it" data-k="${k}" title="${v.n}" data-hit>${pix(v.m)}</div>`).join('') + '';
 $('bag').addEventListener('click', e => { if (e.target.id === 'bCerrarBag') { $('bag').classList.remove('on'); tallNow() } });
 $('bLuz').onclick = () => toPet({ type: 'light' });
-$('bStats').onclick = () => { $('stats').classList.toggle('on'); tallNow() };
+$('bStats').onclick = () => { $('stats').classList.toggle('on'); if (W) drawStats(W.S); tallNow() };
 $('bCasa').onclick = () => $('ui').classList.toggle('open');
 let locked = localStorage.getItem('casaFija') === '1';
 const lockUI = () => { $('bMover').style.display = locked ? 'none' : ''; $('bFijar').textContent = locked ? 'Fijada' : 'Fijar' }; lockUI();
@@ -116,76 +119,95 @@ document.addEventListener('pointerup', e => {
   setHit(false);
 });
 
-/* ---------- fondo vivo (pixel art a 1/4 de resolución) ---------- */
-const cv = $('cv'), cx = cv.getContext('2d'), SH = 15; let SW = Math.round(C.home.w / 3); cv.width = SW; cv.height = SH;
-const GR = 3; // alto del suelo en pixeles del canvas
+/* ---------- fondo vivo (pixel art a 1/3 de resolución) ---------- */
+// El cielo queda transparente. Los cerros y el suelo se pintan una vez en «base»; cada cuadro solo agrega lo que se mueve.
+const cv = $('cv'), cx = cv.getContext('2d'), SH = 33; let SW = Math.round(C.home.w / 3); cv.width = SW; cv.height = SH;
+const base = document.createElement('canvas'); let baseKey = '';
+const GR = 9; // alto del suelo en pixeles del canvas
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('') };
-const px = (x, y, c, w = 1, h = 1) => { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), w, h) };
-function disc(x, y, r, c) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + 1) px(x + i, y + j, c) }
-const SKY = [[0, '#0b0d22', '#1a1f45'], [5, '#141a3c', '#3a2f5a'], [6.5, '#e8846a', '#ffd29a'], [8.5, '#5aa8f0', '#bfe3ff'], [17, '#5aa8f0', '#cfe9ff'], [19, '#b8507a', '#ff9f6b'], [20.5, '#1a1f45', '#3a2f5a'], [24, '#0b0d22', '#1a1f45']];
-function sky(h) { for (let i = 0; i < SKY.length - 1; i++) { const [a, t1, b1] = SKY[i], [b, t2, b2] = SKY[i + 1]; if (h >= a && h < b) { const t = (h - a) / (b - a); return [mix(t1, t2, t), mix(b1, b2, t)] } } return [SKY[0][1], SKY[0][2]] }
-const ERA_COL = [ // montañas lejanas, cerros, suelo, pasto, árboles
-  ['#6a5a7a', '#4a5a3a', '#3d2f22', '#5d7a3a', '#2f5a2a'],
-  ['#6a7fa0', '#4f7a45', '#4a3a28', '#6aa04a', '#2f6a35'],
-  ['#77737a', '#5d5a55', '#3e3a36', '#6a6a50', '#4a4a3a'],
-  ['#4a6070', '#3a5050', '#2f3a40', '#4f7a6a', '#2f4f4a'],
-  ['#5a4a7a', '#3f3560', '#2a2440', '#7a5aa0', '#4a3a70']];
+const pxOn = (c2, x, y, c, w = 1, h = 1) => { c2.fillStyle = c; c2.fillRect(Math.round(x), Math.round(y), w, h) };
+const px = (x, y, c, w, h) => pxOn(cx, x, y, c, w, h);
+// 0 de día, .25 al amanecer y atardecer, .5 de noche
+function dimNow() { const n = new Date(), h = n.getHours() + n.getMinutes() / 60; return h < 6 || h >= 20.5 ? .5 : h < 7.5 || h > 18.5 ? .25 : 0 }
+const ERA_COL = [ // cerros, tierra, pasto, árboles, sendero
+  ['#5f7448', '#5a4330', '#6f9443', '#3a7034', '#a07c50'],
+  ['#5c8a55', '#5d4630', '#74ad4e', '#357a3c', '#b09468'],
+  ['#75716a', '#4a443e', '#7d8258', '#58603f', '#8f8880'],
+  ['#4c6c70', '#3a484e', '#5a9080', '#356a60', '#87989c'],
+  ['#554882', '#352d52', '#8866b4', '#55438a', '#8a7fb8']];
 const seeded = n => { let s = n; return () => (s = (s * 9301 + 49297) % 233280) / 233280 }; const R = seeded(7);
-const stars = [...Array(40)].map(() => [R() * SW | 0, R() * (SH - 12) | 0, R() * 6]);
-const far = [...Array(SW)].map((_, x) => SH - 9 - Math.round(4 + 3 * Math.sin(x * .06) + 1.5 * Math.sin(x * .17 + 1)));
-const near = [...Array(SW)].map((_, x) => SH - GR - 2 - Math.round(1.5 + 1.5 * Math.sin(x * .09 + 2) + Math.sin(x * .27)));
-const clouds = [...Array(5)].map(() => ({ x: R() * SW, y: 2 + R() * 5, w: 6 + R() * 10 | 0, s: .4 + R() }));
 // árboles y pasto se agregan por tramos: al crecer el terreno, lo que ya estaba no cambia
 const trees = [], grass = []; let sown = 0;
 function growLand() {
   const w = Math.round(C.home.w / 3); if (w !== SW) { SW = w; cv.width = SW }
   for (; sown < SW; sown += 40) {
-    trees.push({ x: sown + 6 + R() * 28 | 0, h: 2 + R() * 3 | 0, p: R() * 6 });
-    for (let i = 0; i < 16; i++) grass.push({ x: sown + R() * 40 | 0, h: 1 + R() * 1.5 | 0, p: R() * 6, f: R() < .12 ? pick(['#ff8fb1', '#ffd23f', '#fff']) : null });
+    trees.push({ x: sown + 6 + R() * 28 | 0, h: 5 + R() * 5 | 0, p: R() * 6, pine: R() < .4 });
+    for (let i = 0; i < 9; i++) grass.push({ x: sown + R() * 40 | 0, y: R() < .6 ? 0 : 8, h: 1 + R() * 2 | 0, p: R() * 6, f: R() < .2 ? pick(['#ff8fb1', '#ffd23f', '#ffffff']) : null });
   }
 }
 growLand();
-let birds = [], flies = [...Array(10)].map(() => ({ x: R() * SW, y: 2 + R() * 8, p: R() * 6 })), smoke = [], drops = [], rainUntil = 0, shoot = null, mammoth = null;
-function draw(t) {
-  const now = new Date(), h = now.getHours() + now.getMinutes() / 60, night = h < 6 || h >= 20.5, era = W ? W.S.era : 0, EC = ERA_COL[era];
-  const [top, bot] = sky(h);
-  cx.clearRect(0, 0, SW, SH); const NOSKY = true;
-  const dim = night ? .55 : h < 7.5 || h > 18.5 ? .25 : 0;
-  if (!NOSKY && (night || era === 4)) stars.forEach(([x, y, p]) => { const tw = Math.sin(t / 600 + p * 3); if (tw > -.4) px(x, y, tw > .7 ? '#ffffff' : '#9aa6d6') });
-  // sol / luna
-  const dT = (h - 6) / 14.5;
-  if (NOSKY) { } else if (dT > 0 && dT < 1) { const sx = dT * SW, sy = SH - 8 - Math.sin(dT * Math.PI) * 14; disc(sx, sy, 2, '#fff1a8'); disc(sx, sy, 1, '#ffe27a') }
-  else { const nt = ((h + 24 - 20.5) % 24) / 9.5, sx = nt * SW, sy = SH - 8 - Math.sin(nt * Math.PI) * 14; disc(sx, sy, 2, '#e8ecff'); disc(sx + 1, sy - 1, 1, top) }
-  if (!NOSKY && era === 4) { disc(165, 6, 3, '#c58aff'); px(160, 6, '#ffd23f', 11, 1) }
-  if ((night || era === 4) && !shoot && rnd() < .004) shoot = { x: rnd() * SW, y: rnd() * 6, l: 0 };
-  if (shoot) { for (let i = 0; i < 5; i++) px(shoot.x - i, shoot.y - i * .5, i ? '#9ab' : '#fff'); shoot.x += 1.6; shoot.y += .8; if (++shoot.l > 30) shoot = null }
-  // nubes
-  if (!NOSKY) clouds.forEach(c => { c.x += c.s * .03; if (c.x > SW + 25) c.x = -25; const col = night ? '#2c3158' : rainUntil > t ? '#8a93a6' : '#ffffff'; px(c.x, c.y, col, c.w, 3); px(c.x + 2, c.y - 2, col, c.w - 5, 2); px(c.x + c.w * .35, c.y - 3, col, c.w * .3, 1) });
-  // montañas
-  if (!NOSKY) for (let x = 0; x < SW; x++) px(x, far[x], mix(EC[0], top, .35 + dim * .3), 1, SH - far[x]);
-  if (!NOSKY && era === 0 && (mammoth || rnd() < .002)) { mammoth = mammoth || { x: -12 }; const m = mammoth, y = far[Math.max(0, Math.min(SW - 1, m.x | 0))] - 2; px(m.x, y, '#3a2a22', 4, 2); px(m.x + 4, y + 1, '#3a2a22', 1, 2); px(m.x, y + 2, '#3a2a22', 1, 1); px(m.x + 3, y + 2, '#3a2a22', 1, 1); m.x += .03; if (m.x > SW + 10) mammoth = null }
-  if (!NOSKY && era === 2) [[20, far[20]], [40, far[40]]].forEach(([x, y]) => { px(x, y - 5, '#4a4540', 2, 5); if (rnd() < .08) smoke.push({ x: x, y: y - 6, a: 1, g: '#9a958f' }) });
-  if (!NOSKY && era === 3) { const x = 175, y = far[175]; for (let i = 0; i < 6; i++) px(x + (i % 2), y - i, '#5a6a70'); if (Math.sin(t / 300) > 0) px(x, y - 7, '#ff3b30', 2, 1) }
-  if (!NOSKY) for (let x = 0; x < SW; x++) px(x, near[x], mix(EC[1], '#000000', dim), 1, SH - near[x]);
-  if (!NOSKY && era === 1) { const x = 175, y = near[175]; px(x, y - 6, '#d8c8a8', 2, 6); const a = t / 900; for (let k = 0; k < 4; k++) { const an = a + k * Math.PI / 2; for (let r = 1; r < 4; r++) px(x + 1 + Math.cos(an) * r, y - 6 + Math.sin(an) * r, '#f2efe6') } }
-  // árboles con viento
-  trees.forEach(tr => { const by = SH - GR, sw = Math.round(Math.sin(t / 900 + tr.p)); px(tr.x, by - tr.h, '#5a3a22', 1, tr.h); const c = mix(EC[4], '#000000', dim);
-    if (era === 4) { px(tr.x - 1 + sw, by - tr.h - 1, '#7cf0c8', 3, 1) } else { px(tr.x - 1 + sw, by - tr.h - 2, c, 3, 2); px(tr.x + sw, by - tr.h - 3, c, 1, 1) } });
-  // suelo y pasto
-  px(0, SH - GR, mix(EC[2], '#000000', dim), SW, GR); px(0, SH - GR, mix(EC[3], '#000000', dim), SW, 1);
-  grass.forEach(g => { const sw = Math.sin(t / 700 + g.p + g.x * .05) > .3 ? 1 : 0; for (let i = 0; i < g.h; i++) px(g.x + (i === g.h - 1 ? sw : 0), SH - GR - 1 - i, mix(EC[3], '#000000', dim)); if (g.f) px(g.x + sw, SH - GR - 1 - g.h, g.f) });
-  // humo del fuego
-  if (era === 0 && W && W.S.fire && rnd() < .1) smoke.push({ x: SPOT.cave * SW, y: SH - GR - 3, a: 1, g: '#8a8580' });
-  smoke = smoke.filter(s => { s.y -= .12; s.x += Math.sin(t / 400 + s.y) * .05; s.a -= .012; if (s.a > 0) { cx.globalAlpha = s.a * .7; px(s.x, s.y, s.g, 1, 1); cx.globalAlpha = 1 } return s.a > 0 });
-  // pájaros de día, luciérnagas de noche
-  if (!night && birds.length < 3 && rnd() < .004) birds.push({ x: -4, y: 1 + rnd() * 4, s: .15 + rnd() * .15 });
-  birds = birds.filter(b => { b.x += b.s; const f = Math.sin(t / 120 + b.y) > 0; px(b.x, b.y + (f ? 0 : 1), '#2a2a3a'); px(b.x + 1, b.y + 1, '#2a2a3a'); px(b.x + 2, b.y + (f ? 0 : 1), '#2a2a3a'); return b.x < SW + 4 });
-  if (night && era < 3) flies.forEach(f => { f.x += Math.sin(t / 1300 + f.p) * .05; f.y += Math.cos(t / 1700 + f.p) * .03; if (Math.sin(t / 500 + f.p * 4) > .2) px(f.x, f.y, '#f6ff7a') });
-  // lluvia ocasional
-  if (rainUntil < t && rnd() < .00015) rainUntil = t + 40000 + rnd() * 60000;
-  if (!NOSKY && rainUntil > t) { if (drops.length < 70) drops.push({ x: rnd() * (SW + 20), y: -2 }); drops = drops.filter(d => { d.y += 1.4; d.x -= .4; px(d.x, d.y, '#9bc4e8', 1, 2); return d.y < SH - GR }) } else drops = [];
-  requestAnimationFrame(draw);
+function paintBase(era, dim) {
+  const key = [SW, era, dim].join(); if (key === baseKey) return; baseKey = key; base.width = SW; base.height = SH;
+  const b = base.getContext('2d'), q = (x, y, c, w, h) => pxOn(b, x, y, mix(c, '#0b0d22', dim), w, h), [hill, soil, gras, , path] = ERA_COL[era], top = SH - GR;
+  b.clearRect(0, 0, SW, SH);
+  for (let x = 0; x < SW; x++) { // cerros suaves, que bajan hasta nada en los bordes
+    const side = Math.min(1, x / 30, (SW - x) / 30), y = Math.round((5 + 3 * Math.sin(x * .031) + 2 * Math.sin(x * .083 + 1)) * side);
+    if (y > 0) { q(x, top - y, hill, 1, y); q(x, top - y, mix(hill, '#ffffff', .18), 1, 1) }
+  }
+  q(0, top, soil, SW, GR); q(0, top, gras, SW, 3); q(0, top, mix(gras, '#ffffff', .2), SW, 1);
+  for (let x = 0; x < SW; x++) if ((x * 7 + (x >> 2)) % 5 < 2) q(x, top + 3, gras);
+  q(0, top + 5, path, SW, 3); for (let x = 3; x < SW; x += 11) { q(x, top + 5, mix(path, '#ffffff', .25), 3, 1); q(x + 5, top + 7, mix(path, '#000000', .2), 2, 1) }
+  q(0, SH - 1, mix(soil, '#000000', .25), SW, 1);
 }
-requestAnimationFrame(draw);
+let birds = [], smoke = [], drops = [], rainUntil = 0, shoot = null, hens = [];
+const flies = [...Array(14)].map(() => ({ x: R(), y: 4 + R() * 18, p: R() * 6 })), moths = [...Array(4)].map(() => ({ x: R(), p: R() * 6 }));
+function draw(t) {
+  const dim = dimNow(), night = dim > .4, era = W ? W.S.era : 0, dk = c => mix(c, '#0b0d22', dim), by = SH - GR, b = W && W.S.town ? W.S.town.b : null;
+  paintBase(era, dim); cx.clearRect(0, 0, SW, SH);
+  // humo: sale de las chimeneas y del fuego
+  if (b && rnd() < .25) { const x = pick(TPOS.casas.slice(0, Math.ceil(b.casas / copies.casas))); if (x) smoke.push({ x: x * SW + 5, y: SH - 23, a: 1, g: '#d8d4cf' }) }
+  if (era === 0 && W && W.S.fire && rnd() < .3) smoke.push({ x: SPOT.cave * SW, y: by - 8, a: 1, g: '#8a8580' });
+  smoke = smoke.filter(s => { s.y -= .45; s.x += .12 + Math.sin(t / 400 + s.y) * .2; s.a -= .05; if (s.a > 0) { cx.globalAlpha = s.a * .6; px(s.x, s.y, s.g, s.a < .6 ? 3 : 2, 2); cx.globalAlpha = 1 } return s.a > 0 });
+  // árboles con viento
+  const leaf = dk(ERA_COL[era][3]), lite = mix(leaf, '#ffffff', .18), bark = dk('#6a4528');
+  trees.forEach(tr => {
+    const sw = Math.round(Math.sin(t / 900 + tr.p)), y = by - tr.h; px(tr.x, y, bark, 2, tr.h);
+    if (era === 4) { px(tr.x - 2 + sw, y - 4, dk('#7cf0c8'), 6, 4); px(tr.x - 1 + sw, y - 5, dk('#b9ffe6'), 4, 1) }
+    else if (tr.pine) for (let i = 0; i < 4; i++) { const x = tr.x - 3 + i + (i > 1 ? sw : 0); px(x, y + 2 - i * 3, leaf, 8 - i * 2, 3); px(x, y + 2 - i * 3, lite, 2, 1) }
+    else { px(tr.x - 3 + sw, y - 4, leaf, 8, 5); px(tr.x - 2 + sw, y - 6, leaf, 6, 2); px(tr.x - 2 + sw, y - 5, lite, 3, 2) }
+  });
+  cx.drawImage(base, 0, 0);
+  const blade = dk(ERA_COL[era][2]);
+  grass.forEach(g => { const sw = Math.sin(t / 700 + g.p + g.x * .05) > .3 ? 1 : 0, y = by + g.y; for (let i = 0; i < g.h; i++) px(g.x + (i === g.h - 1 ? sw : 0), y - 1 - i, blade); if (g.f) px(g.x + sw, y - 1 - g.h, dk(g.f)) });
+  // gallinas picoteando cerca de la granja
+  if (b && b.granja) { while (hens.length < Math.min(4, 1 + b.granja)) hens.push({ x: .67 + rnd() * .16, to: .75, d: 1 }) } else hens = [];
+  hens.forEach((c, i) => {
+    const go = Math.abs(c.to - c.x) * SW > 1; if (go) { c.d = Math.sign(c.to - c.x); c.x += c.d * .5 / SW } else if (rnd() < .02) c.to = .67 + rnd() * .16;
+    const x = c.x * SW, y = by + 3 + (i % 2) * 2, peck = !go && Math.sin(t / 260 + i * 2) > .4, col = dk(i % 2 ? '#c98a4a' : '#f4f0e6'), leg = dk('#e0902c'), hx = c.d > 0 ? 3 : -1;
+    px(x, y - 3, col, 4, 2); px(x + 1, y - 1, leg); px(x + (go && Math.floor(t / 160) % 2 ? 3 : 2), y - 1, leg);
+    px(x + hx, y - (peck ? 2 : 5), col, 2, 2); px(x + hx, y - (peck ? 3 : 6), dk('#e0463a')); px(x + (c.d > 0 ? 5 : -2), y - (peck ? 1 : 4), leg);
+  });
+  // pájaros y mariposas de día; luciérnagas y estrellas fugaces de noche
+  if (!night && birds.length < 3 && rnd() < .012) birds.push({ x: -4, y: 1 + rnd() * 7, s: .9 + rnd() * .7 });
+  birds = birds.filter(b => { b.x += b.s; const f = Math.sin(t / 120 + b.y) > 0; px(b.x, b.y + (f ? 0 : 1), '#2a2a3a'); px(b.x + 1, b.y + 1, '#2a2a3a'); px(b.x + 2, b.y + (f ? 0 : 1), '#2a2a3a'); return b.x < SW + 4 });
+  if (night) flies.forEach(f => { if (Math.sin(t / 500 + f.p * 4) > .2) px(f.x * SW + Math.sin(t / 1300 + f.p) * 6, f.y + Math.cos(t / 1700 + f.p) * 3, era === 4 ? '#8ff0ff' : '#f6ff7a') });
+  else moths.forEach((m, i) => { const x = (m.x * SW + t / 260 + Math.sin(t / 700 + m.p) * 10) % SW, y = by - 4 + Math.sin(t / 420 + m.p) * 4, o = Math.floor(t / 160 + i) % 2 ? 1 : 2, c = ['#ff8fb1', '#ffd23f', '#9fd8ff', '#ffffff'][i]; px(x, y, c, o); px(x + 2, y, c, o) });
+  if (night && !shoot && rnd() < .004) shoot = { x: rnd() * SW, y: rnd() * 6, l: 0 };
+  if (shoot) { for (let i = 0; i < 6; i++) px(shoot.x - i * 2, shoot.y - i, i ? '#99aabb' : '#ffffff', 2); shoot.x += 5; shoot.y += 2.4; if (++shoot.l > 8) shoot = null }
+  // lluvia ocasional
+  if (rainUntil < t && rnd() < .0003) rainUntil = t + 40000 + rnd() * 60000;
+  if (rainUntil > t) for (let i = 0; i < SW / 40; i++) drops.push({ x: rnd() * (SW + 20), y: -2 });
+  drops = drops.filter(d => { d.y += 5; d.x -= 1.4; if (d.y < SH - 3) { px(d.x, d.y, '#9bc4e8', 1, 3); return true } px(d.x - 1, SH - 4, '#cfe6f7', 3); return false });
+  // fuego y banderas van a este mismo ritmo: una animación CSS infinita obliga a redibujar la ventana a 60 cuadros
+  $('fire').style.transform = Math.floor(t / 160) % 2 ? 'scaleY(1.15)' : ''; $('dio').classList.toggle('f2', Math.floor(t / 400) % 2 === 1);
+}
+setInterval(() => draw(performance.now()), 80); // 12 cuadros por segundo: alcanza para pixel art y gasta mucho menos
+
+/* ---------- nombre de lo que está bajo el mouse (sin bloquear los clics) ---------- */
+addEventListener('mousemove', e => {
+  const el = !Dg && document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('[data-tip]'), tip = $('tip'); if (!b) { tip.style.display = 'none'; return }
+  tip.textContent = b.dataset.tip; tip.style.display = 'block'; tip.style.left = clamp(e.clientX, 80, innerWidth - 80) + 'px'; tip.style.bottom = innerHeight - b.getBoundingClientRect().top + 4 + 'px';
+});
+addEventListener('mouseleave', () => $('tip').style.display = 'none');
 toPet({ type: 'hello' });

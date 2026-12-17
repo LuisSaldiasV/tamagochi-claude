@@ -17,11 +17,20 @@ function cell(c, x, y, pal) {
   }
   return R(0, 1.02, pal[c] || PAL[c] || '#000');
 }
+function cells(map, pal = {}) { let r = ''; map.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r += cell(c, x, y, pal) })); return r }
 function pix(map, pal = {}) {
-  const w = Math.max(...map.map(r => r.length)), h = map.length; let r = '';
-  map.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r += cell(c, x, y, pal) }));
-  return `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${r}</svg>`;
+  const w = Math.max(...map.map(r => r.length)), h = map.length;
+  return `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${cells(map, pal)}</svg>`;
 }
+// Contorno oscuro arriba y a los lados, para que se distinga sobre cualquier fondo. Agrega 2 columnas y 1 fila.
+function edge(map) {
+  const w = Math.max(...map.map(r => r.length)), at = (x, y) => map[y] && map[y][x] && map[y][x] !== '.' ? map[y][x] : '';
+  return Array.from({ length: map.length + 1 }, (_, j) => Array.from({ length: w + 2 }, (_, i) => { const x = i - 1, y = j - 1; return at(x, y) || (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) ? 'K' : '.') }).join(''));
+}
+// Como pix(), pero con contorno y sin cambiar el tamaño: el borde sobresale
+const pixEdge = (map, pal) => `<svg viewBox="0 0 ${Math.max(...map.map(r => r.length))} ${map.length}" style="overflow:visible" shape-rendering="crispEdges"><g transform="translate(-1 -1)">${cells(edge(map), pal)}</g></svg>`;
+const BSPOT = [.245, .685, .08]; // dónde construye Clawdito
+const BW = 8; // tamaño del pixel en las construcciones de Clawdito
 
 const E4 = Array(4).fill('.............');
 const HATS = [
@@ -51,13 +60,14 @@ function frameMap(f) {
   if (f.dirty) { const d = (i, x) => { if (r[i][x] === 'B') r[i] = r[i].slice(0, x) + 'D' + r[i].slice(x + 1) }; d(0, 4); d(4, 9); d(5, 3); d(3, 11) }
   return [...(f.hat || E4), ...r, ...LEGS[f.legs || 0]];
 }
-const critter = (col, hat) => pix(frameMap({ hat }), { B: col });
+const critter = (col, hat) => pixEdge(frameMap({ hat }), { B: col });
 
 const PROPS = {
   cave: ['...SSSSS...', '.SSSSSSSSS.', 'SSSKKKKKSSS', 'SSKKKKKKKSS', 'SKKKKKKKKKS', 'SKKKKKKKKKS'], stick: ['..T', '.T.', 'T..'],
   fire: ['..R..', '.RYR.', 'RYYYR', '.KKK.'],
   hammer: ['SSS', 'STS', '.T.', '.T.'], spray: ['.R.', 'SSS', 'SSS', 'SSS'], book: ['LLLLL', 'LWWWL', 'LLLLL'], phone: ['KK', 'LN', 'LN', 'KK'],
   pesa: ['KK.......KK', 'KKSSSSSSSKK', 'KK.......KK'], maletin: ['.KK.', 'TTTT', 'TTTT', 'TTTT'],
+  guitarra: ['.......TK', '......TT.', '.CC..TT..', 'CCCCTT...', 'CKKCC....', 'CKKCC....', '.CCC.....'], bola: ['.R.', 'RRR', '.R.'],
   heart: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'], poop: ['..O..', '.OOO.', 'OOOOO'],
   tub: ['W..........W', 'WNNNNNNNNNNW', 'WLLLLLLLLLLW', 'WLLLLLLLLLLW', '.WWWWWWWWWW.', '.S........S.'], bin: ['SSSSS', 'S.S.S', 'S.S.S', 'S.S.S', 'SSSSS']
 };

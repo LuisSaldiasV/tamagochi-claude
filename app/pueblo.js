@@ -147,7 +147,6 @@ const Pueblo = (() => {
     if (JOBS[job].atk && !t.b.cuartel) return 'Primero construye un cuartel'; v.job = job; return '';
   }
   // Ancho del terreno en pixeles: crece con cada nivel de edificio (la pantalla pone el tope)
-  const land = t => 600 + 20 * (Object.values(t.b).reduce((a, n) => a + n, 0) - 1);
   function power(t, era) {
     let atk = 0, def = 0; for (const v of t.pop) if (soldier(v)) { const h = v.hero, m = (1 + .3 * lvOf(v)) * (h ? 2 * (1 + .1 * h.amuleto) : 1); atk += JOBS[v.job].atk * m * (h ? 1 + .25 * h.arma : 1); def += JOBS[v.job].def * m * (h ? 1 + .25 * h.armadura : 1) }
     const e = (1 + .1 * era) * (has(t, 'orbital') ? 1.25 : 1); return { atk: Math.round(atk * e * (has(t, 'tactica') ? 1.15 : 1)), def: Math.round((def * (1 + .1 * t.b.muralla) + 3 * t.b.muralla) * e * (has(t, 'acero') ? 1.2 : 1)) };
@@ -167,6 +166,6 @@ const Pueblo = (() => {
   }
   return {
     RES, TECH, has, research, GEAR, maxHeroes, gearCost, promote, forge, HERO_LEVEL, HERO_FOOD, QUEST, newDay, track, claim, BOSS_WAIT, bossOf, bossFood, hitBoss, bossCheck, offer, cancel, sold, pay, gain, score, upgrade, birth,
-    JOBS, BLD, BIRTH, fresh, level, lvOf, soldier, cap, store, maxB, cost, rate, flow, step, advance, blocked, build, assign, land, power, event };
+    JOBS, BLD, BIRTH, fresh, level, lvOf, soldier, cap, store, maxB, cost, rate, flow, step, advance, blocked, build, assign, power, event };
 })();
 if (typeof module !== 'undefined') module.exports = Pueblo;
