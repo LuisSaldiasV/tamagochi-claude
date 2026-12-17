@@ -87,7 +87,7 @@ Para abrirlo sin consola, haz doble clic en `Clawdito.exe` (necesita la carpeta 
 - **Edificios:** 8 tipos. El nivel máximo es 2 por época, hasta 10.
 - **Terreno:** usa todo el ancho de la pantalla. En el panel se puede dejar «compacto».
 - **Aspecto:** cada oficio tiene su gorro, ropa y herramienta; desde el nivel 5 llevan cinturón dorado. Con el mouse encima de un aldeano o edificio se ve qué es y su nivel.
-- **Vida diaria:** trabajan con su herramienta, llevan la carga al almacén, practican tiro y de noche casi todos duermen. Los edificios cambian de materiales en cada época.
+- **Vida diaria:** trabajan con su herramienta, llevan la carga al almacén, practican tiro y de noche casi todos duermen. También salen al fondo: el leñador tala árboles (que vuelven a crecer), el minero pica rocas, el granjero cosecha arbustos, y sabios y guardias pasean. Los edificios cambian de materiales en cada época.
 - **Sucesos:** cada 15 a 35 minutos hay lobos, cosechas, caravanas, viajeros o fiestas. La defensa decide si los lobos se llevan comida.
 - **Con hambre** nadie muere, pero producen la mitad y no entrenan.
 - **Héroes:** un soldado de nivel 4 puede ser héroe (80 de comida). Vale por dos y lleva arma, armadura y amuleto mejorables. Hay cupo para 1 a 3, según el cuartel.

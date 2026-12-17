@@ -137,12 +137,11 @@ const ERA_COL = [ // cerros, tierra, pasto, árboles, sendero
   ['#4c6c70', '#3a484e', '#5a9080', '#356a60', '#87989c'],
   ['#554882', '#352d52', '#8866b4', '#55438a', '#8a7fb8']];
 const seeded = n => { let s = n; return () => (s = (s * 9301 + 49297) % 233280) / 233280 }; const R = seeded(7);
-// árboles y pasto se agregan por tramos: al crecer el terreno, lo que ya estaba no cambia
-const trees = [], grass = []; let sown = 0;
+// el pasto se agrega por tramos: al crecer el terreno, lo que ya estaba no cambia
+const grass = []; let sown = 0;
 function growLand() {
   const w = Math.round(C.home.w / 3); if (w !== SW) { SW = w; cv.width = SW }
   for (; sown < SW; sown += 40) {
-    trees.push({ x: sown + 6 + R() * 28 | 0, h: 5 + R() * 5 | 0, p: R() * 6, pine: R() < .4 });
     for (let i = 0; i < 9; i++) grass.push({ x: sown + R() * 40 | 0, y: R() < .6 ? 0 : 8, h: 1 + R() * 2 | 0, p: R() * 6, f: R() < .2 ? pick(['#ff8fb1', '#ffd23f', '#ffffff']) : null });
   }
 }
@@ -160,6 +159,39 @@ function paintBase(era, dim) {
   q(0, top + 5, path, SW, 3); for (let x = 3; x < SW; x += 11) { q(x, top + 5, mix(path, '#ffffff', .25), 3, 1); q(x + 5, top + 7, mix(path, '#000000', .2), 2, 1) }
   q(0, SH - 1, mix(soil, '#000000', .25), SW, 1);
 }
+/* Árboles, rocas y arbustos del fondo: los aldeanos los trabajan. x es una fracción del ancho.
+   grow va de 0 (recién cortado) a 1 (entero); fall es la caída del árbol; shake, el golpe. */
+const THINGS = [[.11, 'tree'], [.15, 'tree'], [.217, 'tree'], [.272, 'bush'], [.33, 'tree'], [.383, 'rock'], [.437, 'tree'], [.547, 'tree'], [.603, 'bush'], [.66, 'tree'], [.712, 'bush'], [.768, 'bush'], [.822, 'rock'], [.885, 'rock'], [.945, 'tree'],
+  // estos ocupan los puestos donde todavía no se construye nada
+  [.19, 'tree'], [.245, 'tree'], [.3, 'tree'], [.355, 'rock'], [.41, 'tree'], [.465, 'bush'], [.52, 'tree'], [.575, 'tree'], [.63, 'tree'], [.685, 'bush'], [.74, 'bush'], [.795, 'tree'], [.85, 'rock'], [.975, 'tree'], [.055, 'tree']
+].map(([x, k]) => ({ x, k, h: 6 + R() * 4 | 0, p: R() * 6, pine: R() < .4, grow: 1, fall: 0, shake: 0, busy: 0, seen: true }));
+function drawThings(t, era, dk, by) {
+  const leaf = dk(ERA_COL[era][3]), lite = mix(leaf, '#ffffff', .18), bark = dk('#6a4528'), stone = dk('#8d9299'), shine = dk('#c9ced6');
+  for (const o of THINGS) {
+    if (o.fall) { o.fall += .12; if (o.fall > 1.5) { o.fall = 0; o.grow = 0 } } else if (o.grow < 1) o.grow = Math.min(1, o.grow + 1 / 900); // vuelve a crecer en poco más de un minuto
+    if (!o.seen) continue;
+    const x = Math.round(o.x * SW) + (o.shake ? (o.shake % 2 ? 1 : -1) : 0), g = o.grow; if (o.shake) o.shake--;
+    if (o.k === 'rock') {
+      const h = Math.round(2 + 5 * g), half = i => Math.round((2 + 4 * g) * Math.sqrt((i + 1) / h)); // i: fila, desde arriba
+      for (let i = 0; i < h; i++) px(x - half(i) - 1, by - h + i - (i ? 0 : 1), dk('#1b1916'), half(i) * 2 + 2, i ? 1 : 2);
+      for (let i = 0; i < h; i++) { px(x - half(i), by - h + i, stone, half(i) * 2, 1); if (i < 3) px(x - half(i) + 1, by - h + i, shine, half(i), 1) }
+      if (g > .6) { px(x + 1, by - 3, dk('#7ec8ff')); px(x - 3, by - 2, dk('#ffd23f')) } continue;
+    }
+    if (o.k === 'bush') {
+      px(x - 5, by - 4, leaf, 10, 4); px(x - 4, by - 6, leaf, 7, 2); px(x - 3, by - 6, lite, 3, 1);
+      if (g > .5) for (const [i, j] of [[-3, 4], [0, 5], [2, 3], [-1, 2], [3, 2]]) px(x + i, by - j, dk('#e0463a')); continue;
+    }
+    if (g < .15) { px(x - 1, by - 2, bark, 4, 2); px(x - 1, by - 2, dk('#d9a868'), 4, 1); continue } // tocón
+    const h = Math.max(2, Math.round(o.h * g)), sw = o.fall ? 0 : Math.round(Math.sin(t / 900 + o.p)), small = g < .6;
+    cx.save(); cx.translate(x, by); if (o.fall) cx.rotate(Math.min(1, o.fall) ** 2 * 1.5);
+    px(0, -h, bark, 2, h);
+    if (small) { px(-1 + sw, -h - 2, leaf, 4, 3); px(-1 + sw, -h - 2, lite, 2, 1) }
+    else if (era === 4) { px(-2 + sw, -h - 4, dk('#7cf0c8'), 6, 4); px(-1 + sw, -h - 5, dk('#b9ffe6'), 4, 1) }
+    else if (o.pine) for (let i = 0; i < 4; i++) { const q = -3 + i + (i > 1 ? sw : 0); px(q, -h + 2 - i * 3, leaf, 8 - i * 2, 3); px(q, -h + 2 - i * 3, lite, 2, 1) }
+    else { px(-3 + sw, -h - 4, leaf, 8, 5); px(-2 + sw, -h - 6, leaf, 6, 2); px(-2 + sw, -h - 5, lite, 3, 2) }
+    cx.restore();
+  }
+}
 let birds = [], smoke = [], drops = [], rainUntil = 0, shoot = null, hens = [];
 const flies = [...Array(14)].map(() => ({ x: R(), y: 4 + R() * 18, p: R() * 6 })), moths = [...Array(4)].map(() => ({ x: R(), p: R() * 6 }));
 function draw(t) {
@@ -169,15 +201,8 @@ function draw(t) {
   if (b && rnd() < .25) { const x = pick(TPOS.casas.slice(0, Math.ceil(b.casas / copies.casas))); if (x) smoke.push({ x: x * SW + 5, y: SH - 23, a: 1, g: '#d8d4cf' }) }
   if (era === 0 && W && W.S.fire && rnd() < .3) smoke.push({ x: SPOT.cave * SW, y: by - 8, a: 1, g: '#8a8580' });
   smoke = smoke.filter(s => { s.y -= .45; s.x += .12 + Math.sin(t / 400 + s.y) * .2; s.a -= .05; if (s.a > 0) { cx.globalAlpha = s.a * .6; px(s.x, s.y, s.g, s.a < .6 ? 3 : 2, 2); cx.globalAlpha = 1 } return s.a > 0 });
-  // árboles con viento
-  const leaf = dk(ERA_COL[era][3]), lite = mix(leaf, '#ffffff', .18), bark = dk('#6a4528');
-  trees.forEach(tr => {
-    const sw = Math.round(Math.sin(t / 900 + tr.p)), y = by - tr.h; px(tr.x, y, bark, 2, tr.h);
-    if (era === 4) { px(tr.x - 2 + sw, y - 4, dk('#7cf0c8'), 6, 4); px(tr.x - 1 + sw, y - 5, dk('#b9ffe6'), 4, 1) }
-    else if (tr.pine) for (let i = 0; i < 4; i++) { const x = tr.x - 3 + i + (i > 1 ? sw : 0); px(x, y + 2 - i * 3, leaf, 8 - i * 2, 3); px(x, y + 2 - i * 3, lite, 2, 1) }
-    else { px(tr.x - 3 + sw, y - 4, leaf, 8, 5); px(tr.x - 2 + sw, y - 6, leaf, 6, 2); px(tr.x - 2 + sw, y - 5, lite, 3, 2) }
-  });
   cx.drawImage(base, 0, 0);
+  drawThings(t, era, dk, by);
   const blade = dk(ERA_COL[era][2]);
   grass.forEach(g => { const sw = Math.sin(t / 700 + g.p + g.x * .05) > .3 ? 1 : 0, y = by + g.y; for (let i = 0; i < g.h; i++) px(g.x + (i === g.h - 1 ? sw : 0), y - 1 - i, blade); if (g.f) px(g.x + sw, y - 1 - g.h, dk(g.f)) });
   // gallinas picoteando cerca de la granja

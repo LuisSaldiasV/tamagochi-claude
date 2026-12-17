@@ -49,9 +49,14 @@ function townPal(era, dim) {
   const [u, v, w, q] = EPOCA[era], dk = c => mix(c, '#0b0d22', dim), p = { i: dk('#c9ced6'), z: dim > .2 ? '#ffd86b' : '#8fd0f0' };
   Object.assign(p, { u: dk(u), v: dk(v), w: dk(w), q: dk(q) }); for (const k of 'RWYGDTSKNLCV') p[k] = dk(PAL[k]); return p;
 }
+// Lo del fondo que queda tapado por un edificio no se muestra ni se trabaja
+const openAt = x => { const near = Math.min(44, C.home.w * .024); return !townSpots.some(s => Math.abs(s - x) * C.home.w < near) };
+let townSpots = [];
 function drawTown() {
-  const dim = dimNow(), key = JSON.stringify([TW.b, townEra, dim]); if (key === lastTown) return; lastTown = key;
+  const obras = W ? W.S.builds.map(b => b.x) : [], dim = dimNow(), key = JSON.stringify([TW.b, townEra, dim, obras, C.home.w]); if (key === lastTown) return; lastTown = key;
   const pal = townPal(townEra, dim * .8);
+  townSpots = [...obras, ...(townEra ? [] : [SPOT.cave]), ...Object.entries(TW.b).filter(([, n]) => n).flatMap(([k, n]) => TPOS[k].slice(0, Math.ceil(n / (copies[k] || n))))];
+  THINGS.forEach(o => { o.seen = openAt(o.x) });
   $('tback').innerHTML = Object.entries(TW.b).filter(([, n]) => n).map(([k, n]) => {
     const art = pix(edge(TSPR[k]), pal), cols = TSPR[k][0].length + 2, u = 4 + .06 * n, w = cols * u;
     const flag = MAST[k] ? `<i class="flag" style="left:${(MAST[k][0] + 1.5) * u}px;background:${k === 'cuartel' ? PAL.R : PAL.Y}"></i>` : '';
@@ -91,15 +96,35 @@ const WORK = { campo: [0, -18, -18, 24, 24, 10], bosque: [-30, -30, 35, 35, 10, 
 const CHIP = { campo: '#ffd23f', bosque: '#c8743a', mina: '#c9ced6', guerrero: '#fff3b0' };
 const EMO = { heart: PROPS.heart, idea: ['.YYY.', 'YYYYY', 'YYYYY', '.YYY.', '.SSS.'], food: ['.CC..', 'CCCC.', 'CCCC.', '.CCW.', '...WW'], zz: ['LLL..', '.L...', 'LLLLL', '...L.', '..LLL'], note: ['.KKKK', '.K..K', '.K..K', 'KK.KK', 'KK.KK'] };
 function spawnFx(cls, x, html, ms, css = '') { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${x * 100}%;${css}`; el.innerHTML = html; $('gente').append(el); setTimeout(() => el.remove(), ms) }
-function emote(v, k) { spawnFx('emo', v.x, pix(EMO[k]), 1900) }
-function chips(v, c) { for (let i = 0; i < 3; i++) spawnFx('chip', v.x + v.dir * 24 / C.home.w, '', 600, `background:${c};--dx:${Math.round(v.dir * (4 + rnd() * 18))}px;--up:${-Math.round(10 + rnd() * 16)}px`) }
+function emote(v, k) { spawnFx('emo', v.x, pix(EMO[k]), 1900, `bottom:${50 + 10 * v.z}px`) }
+function chips(v, c) { for (let i = 0; i < 3; i++) spawnFx('chip', v.x + v.dir * (24 - 8 * v.z) / C.home.w, '', 600, `bottom:${12 + 22 * v.z}px;background:${c};--dx:${Math.round(v.dir * (4 + rnd() * 18))}px;--up:${-Math.round(10 + rnd() * 16)}px`) }
 // de varios puntos cerca de su trabajo, elige el más despejado
 function goal(p) {
   const busy = [...folk].filter(([id]) => id !== p.id).map(([, v]) => v.to), room = x => Math.min(1, ...busy.map(b => Math.abs(b - x)));
   return Array.from({ length: 6 }, () => clamp(WHERE[p.job] + (rnd() - .5) * (p.job === 'campo' ? .15 : .075), .04, .965)).reduce((a, x) => room(x) > room(a) ? x : a);
 }
+/* Salidas al fondo: cada oficio con lo suyo. v.z es la profundidad: 0 en el sendero, 1 junto a los cerros. */
+const TRIP = { bosque: 'tree', mina: 'rock', campo: 'bush', sabio: 'paseo', guardia: 'paseo' };
+function findTrip(v, p) {
+  const k = TRIP[p.job]; if (!k) return null;
+  if (k === 'paseo') { const x = Array.from({ length: 12 }, () => .05 + rnd() * .9).find(openAt); return x === undefined ? null : { k, x } }
+  const free = THINGS.filter(o => o.k === k && o.seen && !o.busy && !o.fall && o.grow >= 1).sort((a, b) => Math.abs(a.x - v.x) - Math.abs(b.x - v.x)); return pick(free.slice(0, 3)) || null;
+}
+function endTrip(v) { if (v.trip) v.trip.busy = 0; v.trip = null }
+const depot = () => (TW.b.almacen ? TPOS.almacen[0] : TPOS.casas[0]) + (rnd() - .5) * .03;
+function workTrip(v, p) {
+  const o = v.trip; v.dir = v.side || 1; v.w = (v.w || 0) + 1;
+  if (o.k === 'paseo') { if (v.w === 30) emote(v, p.job === 'sabio' ? 'idea' : 'note'); if (v.w > 110) { endTrip(v); v.to = goal(p) } return { blink: v.w % 30 < 2 } }
+  const turn = WORK[p.job], rot = turn[Math.floor(v.w / 3) % turn.length];
+  if (v.w % (turn.length * 3) === 6) { chips(v, o.k === 'bush' ? '#e0463a' : CHIP[p.job]); o.shake = 4 }
+  if (v.w > 100) { if (o.k === 'tree') o.fall = .01; else o.grow = 0; endTrip(v); v.pack = true; v.to = depot() }
+  return { rot };
+}
 function liveOne(v, p, wide, night) {
-  const dx = v.to - v.x, sp = 2.4 / wide; v.n++;
+  const deep = v.trip ? 1 : 0, dx = v.to - v.x, sp = (v.z > .5 ? 1.9 : 2.4) / wide; v.n++;
+  if (v.z !== deep) v.z = clamp(v.z + (deep ? .04 : -.04), 0, 1);
+  if (v.trip && v.z === 1 && Math.abs(dx) <= sp) { v.x = v.to; return workTrip(v, p) }
+  if (v.z !== deep && Math.abs(dx) <= sp) return { legs: [1, 0, 2, 0][Math.floor(v.n / 2) % 4], pack: v.pack };
   if (Math.abs(dx) > sp) { v.dir = Math.sign(dx); v.x += v.dir * sp; return { legs: [1, 0, 2, 0][Math.floor(v.n / 2) % 4], bob: Math.floor(v.n / 2) % 2, pack: v.pack } }
   v.x = v.to;
   if (v.pack) { v.pack = false; v.to = goal(p); emote(v, 'heart'); return {} }
@@ -108,7 +133,9 @@ function liveOne(v, p, wide, night) {
   if (TW.cheer > 0 && v.n % 40 < 12) return { bob: Math.floor(v.n / 3) % 2 * 3, rot: -20 };
   if (TW.food <= 0 && rnd() < .006) emote(v, 'food');
   if (v.n - v.t0 > 130 + p.id * 9) {
-    v.t0 = v.n; if (PACK[p.job] && rnd() < .65) { v.pack = true; v.to = (TW.b.almacen ? TPOS.almacen[0] : TPOS.casas[0]) + (rnd() - .5) * .03 } else v.to = goal(p);
+    v.t0 = v.n; const trip = rnd() < .5 && findTrip(v, p);
+    if (trip) { v.trip = trip; trip.busy = p.id; v.w = 0; v.side = rnd() < .5 ? 1 : -1; v.to = clamp(trip.x - (trip.k === 'paseo' ? 0 : v.side * (trip.k === 'rock' ? 32 : 26) / wide), .02, .98) }
+    else if (PACK[p.job] && rnd() < .5) { v.pack = true; v.to = depot() } else v.to = goal(p);
     return {};
   }
   const turn = WORK[p.job], rot = turn[Math.floor(v.n / 3) % turn.length];
@@ -121,15 +148,16 @@ function liveOne(v, p, wide, night) {
 }
 setInterval(() => {
   if (!TW) return; const wide = C.home.w, list = TW.pop.slice(0, Math.floor(wide / 65)), col = LN ? LN.color : PAL.B, night = dimNow() > .4;
-  for (const [id, v] of folk) if (!list.some(p => p.id === id)) { v.el.remove(); folk.delete(id) }
+  for (const [id, v] of folk) if (!list.some(p => p.id === id)) { endTrip(v); v.el.remove(); folk.delete(id) }
   for (const p of list) {
     let v = folk.get(p.id);
-    if (!v) { const el = document.createElement('div'), x = goal(p); el.className = 'ald'; $('gente').append(el); v = { el, x, to: x, n: p.id * 7, t0: p.id * 7, dir: p.id % 2 ? 1 : -1, job: p.job }; folk.set(p.id, v) }
-    if (v.job !== p.job) { v.job = p.job; v.pack = false; v.to = goal(p); emote(v, 'note') }
+    if (!v) { const el = document.createElement('div'), x = goal(p); el.className = 'ald'; $('gente').append(el); v = { el, x, to: x, n: p.id * 7, t0: p.id * 7, dir: p.id % 2 ? 1 : -1, job: p.job, z: 0, trip: null }; folk.set(p.id, v) }
+    if (v.job !== p.job) { endTrip(v); v.job = p.job; v.pack = false; v.to = goal(p); emote(v, 'note') }
     const o = liveOne(v, p, wide, night), lv = Pueblo.lvOf(p); o.blink = v.n % 46 < 2;
     const key = [o.legs, o.rot, o.pack, o.sleep, o.blink, p.job, lv, col, !!p.hero].join();
     if (key !== v.key) { v.key = key; v.el.innerHTML = villager(p, col, o); v.el.classList.toggle('hero', !!p.hero); v.el.dataset.tip = `${p.hero ? 'Héroe ' : ''}${p.n} · ${Pueblo.JOBS[p.job].n} nivel ${lv}` }
-    const tr = `translate(${Math.round(v.x * wide) - 19}px,${-(o.bob || 0) * 2}px) scaleX(${v.dir})`; if (tr !== v.tr) { v.tr = tr; v.el.style.transform = tr }
+    const back = v.z > .5; if (back !== !!v.back) { v.back = back; $(back ? 'lejos' : 'gente').append(v.el) } // detrás de los edificios
+    const size = 1 - .32 * v.z, tr = `translate(${Math.round(v.x * wide) - 19}px,${-(o.bob || 0) * 2 - Math.round(22 * v.z)}px) scale(${(v.dir * size).toFixed(2)},${size.toFixed(2)})`; if (tr !== v.tr) { v.tr = tr; v.el.style.transform = tr }
   }
 }, 80);
 

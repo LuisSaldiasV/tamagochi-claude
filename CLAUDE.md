@@ -49,6 +49,7 @@ Los archivos de cada ventana se cargan con `<script>` y comparten el ámbito glo
 
 - `pix()` dibuja un mapa de letras; `edge()` le agrega contorno. Los edificios están en `TSPR`, los aldeanos en `SKIN`, y los colores por época en `EPOCA` y `ERA_COL`.
 - Puestos: `TPOS` (edificios), `WHERE` (aldeanos), `BSPOT` (obras de Clawdito) y `SPOT` (cueva, tina, basurero). Son fracciones del ancho y no deben encimarse.
+- Fondo: `THINGS` son los árboles, rocas y arbustos que los aldeanos trabajan en sus salidas (`TRIP`). Es solo visual: no cambia los recursos.
 - **Rendimiento:** la casa se dibuja cada 80 ms y el monito a 15 cuadros por segundo en reposo. No agregar animaciones CSS infinitas ni `requestAnimationFrame` en la casa: obligan a redibujar a 60 cuadros.
 - Los edificios y aldeanos no llevan `data-hit`: los clics pasan a la ventana de abajo, y `data-tip` muestra su nombre.
 

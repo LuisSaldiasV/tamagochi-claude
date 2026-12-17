@@ -52,6 +52,14 @@ test('monito: una partida antigua gana poblado y conserva lo suyo', () => {
   const f = w.run('townT -= 60000; S.town.stone'); w.iv.forEach(f => f()); assert.ok(w.run('S.town.stone') > f); w.run('pushWorld()');
   assert.equal(JSON.parse(w.store.get('clawdito-app')).town.b.casas, 2); assert.equal(w.sent.filter(s => s[0] === 'toHome').pop()[1].town.pop, 4);
 });
+test('fondo: el leñador tala un árbol, este cae, deja un tocón y vuelve a crecer', () => {
+  const pet = page('pet.html'), w = page('home.html'); w.emit('world', JSON.parse(JSON.stringify((pet.run('pushWorld()'), pet.sent.filter(s => s[0] === 'toHome').pop()[1])))); w.run('dimNow = () => 0; 1');
+  w.run("TW.pop = TW.pop.slice(0, 1); TW.pop[0].job = 'bosque'"); w.iv.forEach(f => f());
+  w.run("{ const v = [...folk.values()][0], o = findTrip(v, TW.pop[0]); v.trip = o; o.busy = 1; v.w = 0; v.side = 1; v.to = o.x; globalThis.arbol = o }"); const seen = new Set();
+  for (let i = 0; i < 2600; i++) { w.iv.forEach(f => f()); const s = w.run("[...folk.values()][0].pack ? 'carga' : arbol.fall ? 'cae' : arbol.grow < .15 ? 'tocon' : ''"); if (s) seen.add(s); if (w.run('arbol.fall > 0')) seen.add('cae'); if (w.run('arbol.grow < .15')) seen.add('tocon') }
+  assert.deepEqual([...seen].sort(), ['cae', 'carga', 'tocon']); assert.ok(w.run('THINGS.every(o => !o.busy || [...folk.values()].some(v => v.trip === o))'));
+  w.emit('world', JSON.parse(JSON.stringify(pet.sent.filter(s => s[0] === 'toHome').pop()[1]))); w.run('TW.pop = []'); w.iv.forEach(f => f()); assert.ok(w.run('THINGS.every(o => !o.busy)'));
+});
 test('monito: las obras de una partida antigua se mudan a su lugar', () => {
   const w = page('pet.html', { builds: [{ e: 0, x: .5, p: 40 }, { e: 1, x: .7, p: 3 }] }); assert.deepEqual(JSON.parse(w.run('JSON.stringify(S.builds.map(b => [b.x, b.p]))')), [[.245, 40], [.685, 3]]);
 });
@@ -65,7 +73,7 @@ test('casa: dibuja panel, edificios y aldeanos con lo que manda el monito', () =
   w.iv.forEach(f => f()); assert.equal(w.run('folk.size'), 2);
   const skins = w.run("Object.keys(Pueblo.JOBS).map(job => villager({ id: 1, job, xp: {} }, '#d97757'))"); assert.equal(new Set(skins).size, 7); assert.ok(skins.every(s => !s.includes('undefined') && !s.includes('#000"')));
   assert.ok(w.run("Object.values(SKIN).every(s => s.hat.every(r => r.length === 12) && s.tool.every(r => r.length === 5))"));
-  const before = w.run('trees.length'); w.emit('cfg', { ds: [], home: { x: 0, y: 0, w: 1500, h: 108 } }); assert.equal(w.run('SW'), 500); assert.ok(w.run('trees.length') > before); assert.ok(w.sent.some(s => s[0] === 'tall' && s[1] === true));
+  const before = w.run('grass.length'); w.emit('cfg', { ds: [], home: { x: 0, y: 0, w: 1500, h: 108 } }); assert.equal(w.run('SW'), 500); assert.ok(w.run('grass.length') > before); assert.ok(w.sent.some(s => s[0] === 'tall' && s[1] === true));
 });
 test('casa: avisa de la versión nueva y la instala al hacer clic', () => {
   const w = page('home.html'), b = w.id('bUpd'); w.emit('update', { s: 'hay', v: '1.4.0', p: 0 }); assert.equal(b.textContent, 'Actualizar'); assert.equal(b.style.display, ''); assert.match(w.id('banner').textContent, /1\.4\.0/);
